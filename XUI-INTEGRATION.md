@@ -26,6 +26,9 @@ All endpoints below require an authenticated POMP NET admin session:
 - `POST /api/core/clients` — create a client through 3x-ui's `addClient` API.
   JSON fields: `label` (optional), `total_gb` (optional integer), `expiry_days`
   (optional integer), `limit_ip` (optional integer), and `flow` (optional string).
+- `PATCH /api/core/clients/{uuid}` — update enabled state, quota, expiry, IP limit or flow through the native `updateClient` API.
+- `GET /api/core/clients/{uuid}/traffic` — read the client's live traffic counters from the core.
+- `POST /api/core/clients/{uuid}/reset-traffic` — reset that client's traffic through the core API.
 - `DELETE /api/core/clients/{uuid}` — delete a client through the 3x-ui API.
 
 When configuration is missing, endpoints return HTTP 503. If the core rejects an
@@ -34,7 +37,7 @@ an unconfirmed create/delete as successful.
 
 ## Verification boundary
 
-Unit tests use a mocked HTTP transport and validate the API contract only. They do
+Unit tests use a mocked HTTP transport and validate the API contract only, including client update and traffic reset routes. These endpoints extend the core API bridge; the legacy `/api/links` and `/api/subs` handlers still use Jinx's local state and must not be represented as fully core-backed yet. They do
 not prove connectivity to a live 3x-ui service. Before production use, configure the
 four environment variables on a staging service and verify status, client creation,
 listing, deletion, subscription output and an actual V2RayNG connection. The target
