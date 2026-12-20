@@ -1183,6 +1183,11 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
             raise HTTPException(status_code=501, detail="محدودیت سرعت اختصاصی هنوز در API هستهٔ اصلی پشتیبانی نمی‌شود")
         expiry_days = max(0, int(float(body.get("expires_days", 0) or 0)))
         expiry_ms = int((time.time() + expiry_days * 86400) * 1000) if expiry_days else 0
+        group_id = str(body.get("sub_id") or "").strip()
+        if group_id:
+            async with SUBS_LOCK:
+                if group_id not in SUBS:
+                    raise HTTPException(status_code=404, detail="گروه اشتراک انتخاب‌شده پیدا نشد")
         sub_id = secrets.token_urlsafe(12)
         sub_url = subscription_url(sub_id)
         if not sub_url:
@@ -1198,6 +1203,10 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
         }
         async with LINKS_LOCK:
             LINKS[uid] = metadata
+        if group_id:
+            async with SUBS_LOCK:
+                # The group was validated before core creation; keep group membership metadata persistent.
+                SUBS[group_id].setdefault("link_ids", []).append(uid)
         await save_state()
         log_activity("create", f"سرویس {label} در هسته اصلی ساخته شد", "ok")
         traffic = await _core_traffic(client, {"id": uid, "email": email})
