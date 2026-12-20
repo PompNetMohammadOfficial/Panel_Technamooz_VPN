@@ -2,6 +2,7 @@ import json
 import unittest
 
 from main import decode_persisted_state
+from pathlib import Path
 
 
 class PersistedStateValidationTests(unittest.TestCase):
@@ -35,6 +36,14 @@ class PersistedStateValidationTests(unittest.TestCase):
     def test_rejects_malformed_records_before_state_is_loaded(self):
         with self.assertRaisesRegex(ValueError, "every state.links entry"):
             decode_persisted_state(json.dumps({"links": {"bad": "not-an-object"}}))
+
+
+class ProductBrandPaletteTests(unittest.TestCase):
+    def test_primary_brand_palette_uses_blue_and_violet_accents(self):
+        pages = (Path(__file__).resolve().parents[1] / "pages.py").read_text(encoding="utf-8")
+        self.assertIn("--accent: #37BBFE", pages)
+        self.assertIn("--accent-hover: #6f2cff", pages)
+        self.assertIn("POMP NET MOHAMMAD", pages)
 
 
 if __name__ == "__main__":
