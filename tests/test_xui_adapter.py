@@ -160,5 +160,47 @@ class XUIAdapterTests(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(adapter_configured())
 
 
+    async def test_add_client_preserves_exact_byte_quota(self):
+        async def handler(request):
+            if request.url.path == "/login":
+                return httpx.Response(200, json={"success": True})
+            body = json.loads(request.content)
+            client = json.loads(body["settings"])["clients"][0]
+            self.assertEqual(client["totalGB"], 512 * 1024**2)
+            return httpx.Response(200, json={"success": True})
+        client = XUIClient("https://panel.example", "admin", "secret", transport=httpx.MockTransport(handler))
+        try:
+            await client.add_client(7, client_uuid="00000000-0000-4000-8000-000000000001",
+                email="customer-1", total_bytes=512 * 1024**2)
+        finally:
+            await client.close()
+
+    async def test_online_and_last_online_use_native_endpoints(self):
+        seen = []
+        async def handler(request):
+            seen.append((request.method, request.url.path))
+            if request.url.path == "/login":
+                return httpx.Response(200, json={"success": True})
+            if request.url.path.endswith("/onlines"):
+                return httpx.Response(200, json={"success": True, "obj": ["user-1"]})
+            return httpx.Response(200, json={"success": True, "obj": {"user-1": 1700000000000}})
+        client = XUIClient("https://panel.example", "admin", "secret", transport=httpx.MockTransport(handler))
+        try:
+            self.assertEqual(await client.online_clients(), ["user-1"])
+            self.assertEqual(await client.last_online(), {"user-1": 1700000000000})
+            self.assertIn(("POST", "/panel/api/inbounds/onlines"), seen)
+            self.assertIn(("POST", "/panel/api/inbounds/lastOnline"), seen)
+        finally:
+            await client.close()
+
+    async def test_private_subscription_fetch_template_is_used(self):
+        from xui_adapter import subscription_fetch_url
+        with patch.dict(os.environ, {
+            "XUI_SUB_FETCH_TEMPLATE": "http://127.0.0.1:2096/sub/{sub_id}",
+            "XUI_SUB_URL_TEMPLATE": "https://control.example/sub/{sub_id}",
+        }, clear=True):
+            self.assertEqual(subscription_fetch_url("abc-123"), "http://127.0.0.1:2096/sub/abc-123")
+
+
 if __name__ == "__main__":
     unittest.main()
