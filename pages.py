@@ -448,8 +448,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
           <img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD">
         </div>
         <h1 class="brand-title">
-          <span>POMP NET MOHAMMAD</span>
-          
+          <span>POMP NET MOHAMMAD</span><i class="ti ti-heart-filled" style="color:#ef233c" aria-label="red heart"></i>
         </h1>
         <div class="version-tag">POMP NET MOHAMMAD</div>
         <p class="brand-desc" id="i18n-sub">Enterprise VPN Config Generator & Traffic Controller</p>
@@ -1427,7 +1426,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
 <div class="mob-top">
   <div class="ml">
     <div class="mob-logo"><img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD"></div>
-    <span class="mob-title">POMP NET</span>
+    <span class="mob-title">POMP NET <i class="ti ti-heart-filled" style="color:#ef233c"></i></span>
   </div>
   <div class="mob-right">
     <button class="theme-mob" id="theme-mob-btn" onclick="toggleTheme()"><i class="ti ti-sun" id="theme-mob-icon"></i></button>
@@ -1439,7 +1438,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   <button class="sb-close" id="close-sb"><i class="ti ti-x"></i></button>
   <div class="logo">
     <div class="logo-img"><img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD"></div>
-    <div><div class="logo-name">POMP NET MOHAMMAD</div><div class="logo-sub">POMP NET MOHAMMAD </div></div>
+    <div><div class="logo-name">POMP NET MOHAMMAD <i class="ti ti-heart-filled" style="color:#ef233c"></i></div><div class="logo-sub">POMP NET MOHAMMAD </div></div>
   </div>
   <div class="nav-wrap">
     <div class="nav-sec">پنل</div>
