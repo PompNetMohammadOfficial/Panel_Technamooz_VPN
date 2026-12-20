@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import uvicorn
-from xui_adapter import XUIClient, XUIError, adapter_configured
+from xui_adapter import XUIClient, XUIError, adapter_configured, subscription_url
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -1399,6 +1399,7 @@ async def core_clients(_=Depends(require_auth)):
                     "totalGB": item.get("totalGB", 0),
                     "limitIp": item.get("limitIp", 0),
                     "subId": item.get("subId", ""),
+                    "subscription_url": subscription_url(str(item.get("subId") or "")),
                 }
                 for item in clients if isinstance(item, dict)
             ],
@@ -1426,7 +1427,8 @@ async def core_create_client(request: Request, _=Depends(require_auth)):
     expiry_ms = int((time.time() + expiry_days * 86400) * 1000) if expiry_days else 0
     client = XUIClient.from_env()
     try:
-        await client.add_client(
+        sub_id = secrets.token_urlsafe(9)
+    await client.add_client(
             inbound_id,
             client_uuid=uid,
             email=email,
@@ -1434,10 +1436,11 @@ async def core_create_client(request: Request, _=Depends(require_auth)):
             expiry_time_ms=expiry_ms,
             limit_ip=max(0, int(body.get("limit_ip", 0) or 0)),
             flow=str(body.get("flow") or ""),
-            sub_id=secrets.token_urlsafe(9),
+            sub_id=sub_id,
         )
+        sub_url = subscription_url(sub_id)
         log_activity("create", f"3x-ui client «{label}» created", "ok")
-        return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id, "uuid": uid, "email": email}
+        return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id, "uuid": uid, "email": email, "sub_id": sub_id, "subscription_url": sub_url}
     except (XUIError, ValueError) as exc:
         logger.warning("3x-ui client creation failed: %s", exc)
         raise HTTPException(status_code=502, detail="3x-ui did not confirm client creation") from exc
