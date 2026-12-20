@@ -975,6 +975,7 @@ async def _core_snapshot():
                 else:
                     if current_id not in merged[uid]["_inbound_ids"]:
                         merged[uid]["_inbound_ids"].append(current_id)
+        selected["_all_inbounds"] = inbounds
         return client, inbound_id, selected, list(merged.values())
     except Exception:
         await client.close()
@@ -1152,9 +1153,28 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
         raise HTTPException(status_code=422, detail="نام سرویس الزامی است")
     try:
         requested_protocol = str(body.get("protocol") or os.environ.get("POMP_CORE_PROTOCOL", "vless-ws"))
-        actual_protocol = os.environ.get("POMP_CORE_PROTOCOL", "vless-ws")
-        if requested_protocol != actual_protocol:
-            raise HTTPException(status_code=409, detail="پروتکل انتخاب‌شده با Inbound واقعی هسته یکسان نیست؛ ابتدا Inbound متناظر را انتخاب کنید")
+        protocol_network = {
+            "vless-ws": ("vless", "ws"),
+            "xhttp-stream-up": ("vless", "xhttp"),
+            "trojan-ws": ("trojan", "ws"),
+        }
+        target = protocol_network.get(requested_protocol)
+        if not target:
+            raise HTTPException(status_code=409, detail="پروتکل انتخاب‌شده در هستهٔ اصلی پشتیبانی نمی‌شود")
+        target_inbound = next((
+            item for item in inbound.get("_all_inbounds", [])
+            if str(item.get("protocol") or "") == target[0]
+            and str((json.loads(item.get("streamSettings") or "{}")).get("network") or "") == target[1]
+            and bool(item.get("enable", False))
+        ), None)
+        if target_inbound is None:
+            raise HTTPException(status_code=409, detail="برای این پروتکل Inbound فعال و واقعی در هسته پیدا نشد")
+        inbound_id = int(target_inbound.get("id", 0) or 0)
+        if inbound_id <= 0:
+            raise HTTPException(status_code=409, detail="شناسهٔ Inbound انتخاب‌شده معتبر نیست")
+        target_stream = json.loads(target_inbound.get("streamSettings") or "{}")
+        target_external = target_stream.get("externalProxy") or []
+        target_public_port = int((target_external[0].get("port") if target_external and isinstance(target_external[0], dict) else 0) or 443)
         limit_value = max(0, float(body.get("limit_value", body.get("total_gb", 0)) or 0))
         limit_unit = str(body.get("limit_unit", "GB") or "GB")
         total_bytes = parse_size_to_bytes(limit_value, limit_unit)
@@ -1182,7 +1202,8 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
         traffic = await _core_traffic(client, {"id": uid, "email": email})
         return {"uuid": uid, "link": _core_link_view(
             {"id": uid, "email": email, "enable": True, "totalGB": total_bytes,
-             "expiryTime": expiry_ms, "limitIp": int(body.get("ip_limit", 0) or 0), "subId": sub_id},
+             "expiryTime": expiry_ms, "limitIp": int(body.get("ip_limit", 0) or 0), "subId": sub_id,
+             "_pomp_protocol": requested_protocol, "_public_port": target_public_port},
             metadata, request, traffic), "sub_url": sub_url, "subscription_url": sub_url}
     except HTTPException:
         raise
