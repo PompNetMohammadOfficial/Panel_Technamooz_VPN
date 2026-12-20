@@ -449,9 +449,9 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         </div>
         <h1 class="brand-title">
           <span>POMP NET MOHAMMAD</span>
-          <span class="badge-stable">stable</span>
+          
         </h1>
-        <div class="version-tag">POMP NET • ULTIMATE</div>
+        <div class="version-tag">POMP NET MOHAMMAD</div>
         <p class="brand-desc" id="i18n-sub">Enterprise VPN Config Generator & Traffic Controller</p>
       </div>
 
@@ -460,16 +460,13 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         <span id="err-text"></span>
       </div>
 
-      <div class="hint-box">
-        <span class="hint-title" id="i18n-hint">Initial Defaults:</span>
-        <span class="hint-creds" onclick="fillDefaults()" title="Click to fill">Amirparsa / POMP NET MOHAMMAD</span>
-      </div>
+      
 
       <form id="login-form">
         <div class="field-group">
           <label class="field-label" id="i18n-user-label">Username</label>
           <div class="input-wrapper">
-            <input type="text" id="username" value="Amirparsa" required autocomplete="username" autofocus>
+            <input type="text" id="username" required autocomplete="username" autofocus>
             <i class="ti ti-user input-icon"></i>
           </div>
         </div>
@@ -477,7 +474,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         <div class="field-group">
           <label class="field-label" id="i18n-pass-label">Password</label>
           <div class="input-wrapper">
-            <input type="password" id="password" value="POMP NET MOHAMMAD" required autocomplete="current-password">
+            <input type="password" id="password" required autocomplete="current-password">
             <button type="button" class="toggle-pw-btn" onclick="togglePasswordVisibility()">
               <i class="ti ti-eye" id="pw-eye-icon"></i>
             </button>
@@ -506,7 +503,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
 
       <div class="login-footer">
         <div class="login-footer-text" id="i18n-dev-by">
-          Developed by <strong>POMP NET Team</strong>
+          Developed by <strong>POMP NET MOHAMMAD</strong>
         </div>
         <div class="social-links">
           <a href="#" aria-disabled="true" class="social-link" title="YouTube"><i class="ti ti-brand-youtube"></i></a>
@@ -534,7 +531,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         captchaLabel: "Security Code",
         btnText: "Sign In to Dashboard",
         loggingIn: "Signing in...",
-        devBy: "Developed by <strong>POMP NET Team</strong>",
+        devBy: "Developed by <strong>POMP NET MOHAMMAD</strong>",
         langBtn: "فارسی",
       },
       fa: {
@@ -546,7 +543,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         captchaLabel: "کد امنیتی (کپچا)",
         btnText: "ورود به داشبورد مدیریت",
         loggingIn: "در حال بررسی و ورود...",
-        devBy: "توسعه‌یافته توسط <strong>تیم POMP NET</strong>",
+        devBy: "توسعه‌یافته توسط <strong>POMP NET MOHAMMAD</strong>",
         langBtn: "English",
       }
     };
@@ -595,10 +592,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       }
     }
 
-    function fillDefaults() {
-      document.getElementById('username').value = 'Amirparsa';
-      document.getElementById('password').value = 'POMP NET MOHAMMAD';
-    }
+    
 
     async function refreshCaptcha() {
       const icon = document.getElementById('captcha-reload-icon');
@@ -1445,7 +1439,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   <button class="sb-close" id="close-sb"><i class="ti ti-x"></i></button>
   <div class="logo">
     <div class="logo-img"><img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD"></div>
-    <div><div class="logo-name">POMP NET MOHAMMAD</div><div class="logo-sub">POMP NET MOHAMMAD <span class="badge-stable">stable</span></div></div>
+    <div><div class="logo-name">POMP NET MOHAMMAD</div><div class="logo-sub">POMP NET MOHAMMAD </div></div>
   </div>
   <div class="nav-wrap">
     <div class="nav-sec">پنل</div>
@@ -2695,7 +2689,7 @@ document.addEventListener('DOMContentLoaded',async()=>{
       <div style="font-size:16px;font-weight:700;color:var(--t1);"><i class="ti ti-lock-cog"></i> <span data-i18n="changeCredentials">تغییر مشخصات ورود مدیر</span></div>
       <button onclick="document.getElementById('cred-modal').style.display='none'" style="background:none;border:none;color:var(--t2);font-size:18px;cursor:pointer;"><i class="ti ti-x"></i></button>
     </div>
-    <div class="f-group mb12"><label class="f-label" data-i18n="newUsername">نام کاربری جدید</label><input class="f-input" id="cred-username" value="Amirparsa"></div>
+    <div class="f-group mb12"><label class="f-label" data-i18n="newUsername">نام کاربری جدید</label><input class="f-input" id="cred-username"></div>
     <div class="f-group mb12"><label class="f-label" data-i18n="currentPassword">رمز عبور فعلی</label><input class="f-input" type="password" id="cred-current" placeholder="رمز فعلی"></div>
     <div class="f-group mb16"><label class="f-label" data-i18n="newPassword">رمز عبور جدید</label><input class="f-input" type="password" id="cred-new" placeholder="حداقل ۶ کاراکتر"></div>
     <div style="display:flex;gap:10px;justify-content:flex-end;">
