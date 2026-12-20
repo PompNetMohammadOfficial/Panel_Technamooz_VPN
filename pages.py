@@ -317,21 +317,16 @@ LOGIN_HTML = r"""<!DOCTYPE html>
     }
     .captcha-badge {
       flex: 1;
-      padding: 10px 14px;
-      font-family: ui-monospace, monospace;
-      font-size: 19px;
-      font-weight: 800;
-      letter-spacing: 0.25em;
-      text-align: center;
-      color: #fff;
-      background: linear-gradient(135deg, rgba(239, 35, 60, 0.35), rgba(30, 30, 45, 0.8));
+      width: 180px;
+      max-width: 100%;
+      height: 62px;
+      padding: 0;
+      object-fit: contain;
+      background: #0f0d17;
       border: 1px solid var(--card-border-glow);
       border-radius: 12px;
       user-select: none;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      position: relative;
+      display: block;
     }
     .reload-captcha-btn {
       background: var(--input-bg);
@@ -506,7 +501,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         <div class="field-group">
           <label class="field-label" id="i18n-captcha-label">Security Code</label>
           <div class="captcha-row">
-            <div class="captcha-badge" id="captcha-display">__CAPTCHA_CODE__</div>
+            <img class="captcha-badge" id="captcha-display" src="__CAPTCHA_IMAGE__" alt="Security code image" width="180" height="62" draggable="false">
             <button type="button" class="reload-captcha-btn" onclick="refreshCaptcha()" title="Reload Captcha">
               <i class="ti ti-reload" id="captcha-reload-icon"></i>
             </button>
@@ -621,8 +616,9 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       icon.style.animation = 'spin 0.6s linear infinite';
       try {
         const res = await fetch('/api/captcha');
+        if (!res.ok) throw new Error('Captcha request failed');
         const data = await res.json();
-        document.getElementById('captcha-display').textContent = data.captcha_code;
+        document.getElementById('captcha-display').src = data.image_url + '?t=' + Date.now();
         document.getElementById('captcha-id').value = data.captcha_id;
         document.getElementById('captcha').value = '';
       } catch (e) {

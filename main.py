@@ -60,13 +60,20 @@ def _load_or_create_secret() -> str:
         if SECRET_FILE.exists():
             existing = SECRET_FILE.read_text(encoding="utf-8").strip()
             if existing:
+                os.chmod(SECRET_FILE, 0o600)
                 return existing
         new_secret = secrets.token_urlsafe(32)
-        SECRET_FILE.write_text(new_secret, encoding="utf-8")
+        tmp_secret = SECRET_FILE.with_suffix(".tmp")
+        with open(tmp_secret, "w", encoding="utf-8") as handle:
+            handle.write(new_secret)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_secret, 0o600)
+        os.replace(tmp_secret, SECRET_FILE)
         return new_secret
     except Exception as e:
-        logger.warning(f"Could not persist SECRET_KEY: {e}")
-        return secrets.token_urlsafe(32)
+        logger.exception("Persistent SECRET_KEY could not be loaded or created; refusing startup")
+        raise RuntimeError("Persistent SECRET_KEY is unavailable; refusing to start with an ephemeral key") from e
 
 
 CONFIG = {
@@ -125,6 +132,15 @@ async def load_state():
         SUBS.clear()
         SUBS.update(loaded_subs)
         BOT_SETTINGS.update(loaded_telegram)
+        # Keep the Telegram token outside JSON state and backups, in a private
+        # file on the persistent volume. Environment configuration takes
+        # precedence when present.
+        token_file = DATA_DIR / "telegram_bot.token"
+        stored_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        if not stored_token and token_file.exists():
+            stored_token = token_file.read_text(encoding="utf-8").strip()
+        BOT_SETTINGS["token"] = stored_token
+        BOT_SETTINGS["enabled"] = bool(stored_token)
         if "password_hash" in data:
             AUTH["password_hash"] = data["password_hash"]
         if data.get("username"):
@@ -529,39 +545,36 @@ def is_ip_allowed(link: dict | None, uuid: str, ip: str) -> bool:
 
 
 def client_ip(request: Request) -> str:
-    cf_ip = request.headers.get("cf-connecting-ip")
-    if cf_ip:
-        return cf_ip.strip()
-    fwd = request.headers.get("x-forwarded-for")
-    if fwd:
-        return fwd.split(",")[0].strip()
-    real_ip = request.headers.get("x-real-ip")
-    if real_ip:
-        return real_ip.strip()
-    return request.client.host if request.client else "نامشخص"
+    # Forwarded headers are attacker-controlled unless the deployment explicitly
+    # confirms that requests arrive through a trusted reverse proxy.
+    if TRUST_PROXY_HEADERS:
+        cf_ip = request.headers.get("cf-connecting-ip")
+        if cf_ip:
+            try:
+                return str(ipaddress.ip_address(cf_ip.strip()))
+            except ValueError:
+                pass
+        fwd = request.headers.get("x-forwarded-for")
+        if fwd:
+            candidate = fwd.split(",", 1)[0].strip()
+            try:
+                return str(ipaddress.ip_address(candidate))
+            except ValueError:
+                pass
+        real_ip = request.headers.get("x-real-ip")
+        if real_ip:
+            try:
+                return str(ipaddress.ip_address(real_ip.strip()))
+            except ValueError:
+                pass
+    return request.client.host if request.client else "unknown"
 
 
 async def ensure_default_link():
-    if not LINKS:
-        uid = generate_uuid()
-        LINKS[uid] = {
-            "label": "POMP NET MOHAMMAD • VIP",
-            "active": True,
-            "created_at": datetime.now().isoformat(),
-            "used_bytes": 0,
-            "limit_bytes": 0,
-            "expires_at": None,
-            "note": "کانفیگ اولیه POMP NET MOHAMMAD",
-            "sub_id": None,
-            "protocol": "vless-ws",
-            "fingerprint": "chrome",
-            "alpn": "http/1.1",
-            "port": 443,
-            "ip_limit": 0,
-            "speed_limit_bytes": 0,
-            "clean_ip": "",
-        }
-        await save_state()
+    # Never create demo or phantom customer services at startup.
+    # An empty core is represented as empty; real users come only from the
+    # configured core API or an explicitly created local service.
+    return
 
 
 async def remove_link(uid: str) -> str | None:
@@ -874,7 +887,7 @@ async def download_backup(_=Depends(require_auth)):
             "exported_at": datetime.now().isoformat(),
             "links": dict(LINKS),
             "subs": dict(SUBS),
-            "telegram": dict(BOT_SETTINGS),
+            "telegram": {**dict(BOT_SETTINGS), "token": ""},
             "author": "POMP NET MOHAMMAD",
         }
     content = json.dumps(data, ensure_ascii=False, indent=2)
@@ -891,20 +904,45 @@ async def restore_backup(request: Request, _=Depends(require_auth)):
     body = await request.json()
     new_links = body.get("links", {})
     new_subs = body.get("subs", {})
-    if not isinstance(new_links, dict):
+    if not isinstance(body, dict) or not isinstance(new_links, dict) or not isinstance(new_subs, dict):
         raise HTTPException(status_code=400, detail="فرمت فایل بکاپ نامعتبر است")
+    if any(not isinstance(key, str) or not isinstance(value, dict) for key, value in new_links.items()):
+        raise HTTPException(status_code=400, detail="ساختار سرویس‌های بکاپ نامعتبر است")
+    if any(not isinstance(key, str) or not isinstance(value, dict) for key, value in new_subs.items()):
+        raise HTTPException(status_code=400, detail="ساختار گروه‌های بکاپ نامعتبر است")
+    for group in new_subs.values():
+        if not isinstance(group.get("link_ids", []), list):
+            raise HTTPException(status_code=400, detail="فهرست اعضای گروه در بکاپ نامعتبر است")
+
+    # Persist a rollback copy before replacing in-memory state. If this fails,
+    # no live state is changed.
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        if DATA_FILE.exists():
+            rollback = DATA_DIR / f"pre_restore_{int(time.time())}.json"
+            rollback.write_bytes(DATA_FILE.read_bytes())
+            os.chmod(rollback, 0o600)
+    except OSError as exc:
+        raise HTTPException(status_code=500, detail="تهیه نسخه پشتیبان پیش از بازیابی ناموفق بود") from exc
 
     async with LINKS_LOCK, SUBS_LOCK:
+        previous_links, previous_subs = dict(LINKS), dict(SUBS)
+        previous_bot = dict(BOT_SETTINGS)
         LINKS.clear()
         LINKS.update(new_links)
         SUBS.clear()
         SUBS.update(new_subs)
-        if "telegram" in body and isinstance(body["telegram"], dict):
+        if isinstance(body.get("telegram"), dict):
             imported_telegram = dict(body["telegram"])
             imported_telegram.pop("token", None)
             BOT_SETTINGS.update(imported_telegram)
-
-    await save_state()
+        try:
+            await save_state()
+        except Exception:
+            LINKS.clear(); LINKS.update(previous_links)
+            SUBS.clear(); SUBS.update(previous_subs)
+            BOT_SETTINGS.clear(); BOT_SETTINGS.update(previous_bot)
+            raise
     log_activity("restore", f"بکاپ بازیابی شد: {len(LINKS)} کانفیگ و {len(SUBS)} گروه", "ok")
     return {"ok": True, "links_restored": len(LINKS), "subs_restored": len(SUBS)}
 
@@ -1152,6 +1190,7 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
     if not label:
         await client.close()
         raise HTTPException(status_code=422, detail="نام سرویس الزامی است")
+    created_core_client = False
     try:
         requested_protocol = str(body.get("protocol") or os.environ.get("POMP_CORE_PROTOCOL", "vless-ws"))
         protocol_network = {
@@ -1197,6 +1236,7 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
             expiry_time_ms=expiry_ms, limit_ip=max(0, int(body.get("ip_limit", 0) or 0)),
             flow=str(body.get("flow") or ""), sub_id=sub_id,
         )
+        created_core_client = True
         metadata = {
             "label": label, "note": str(body.get("note") or "")[:500],
             "plan": str(body.get("plan") or "vip"), "created_at": datetime.now().isoformat(),
@@ -1216,8 +1256,30 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
              "_pomp_protocol": requested_protocol, "_public_port": target_public_port},
             metadata, request, traffic), "sub_url": sub_url, "subscription_url": sub_url}
     except HTTPException:
+        if created_core_client:
+            try:
+                await client.delete_client(inbound_id, uid)
+            except Exception:
+                logger.exception("Could not roll back core client after local create failure: %s", uid)
+            async with LINKS_LOCK:
+                LINKS.pop(uid, None)
+            if group_id:
+                async with SUBS_LOCK:
+                    if group_id in SUBS:
+                        SUBS[group_id]["link_ids"] = [x for x in SUBS[group_id].get("link_ids", []) if x != uid]
         raise
     except (XUIError, ValueError, RuntimeError) as exc:
+        if created_core_client:
+            try:
+                await client.delete_client(inbound_id, uid)
+            except Exception:
+                logger.exception("Could not roll back core client after create failure: %s", uid)
+            async with LINKS_LOCK:
+                LINKS.pop(uid, None)
+            if group_id:
+                async with SUBS_LOCK:
+                    if group_id in SUBS:
+                        SUBS[group_id]["link_ids"] = [x for x in SUBS[group_id].get("link_ids", []) if x != uid]
         logger.warning("Core-backed link create failed: %s", exc)
         raise HTTPException(status_code=502, detail="هسته ساخت سرویس را تأیید نکرد") from exc
     finally:
@@ -1669,20 +1731,53 @@ async def subscription_all(request: Request, _=Depends(require_auth)):
 
 
 # ── Captcha & Auth Endpoints ──────────────────────────────────────────────────
-@app.get("/api/captcha")
-async def get_captcha():
+def _issue_captcha() -> tuple[str, str]:
     alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
     cid = secrets.token_urlsafe(16)
     code = "".join(secrets.choice(alphabet) for _ in range(5))
     LOGIN_CAPTCHAS[cid] = (code, time.time() + 300)
-
-    # Clean old captchas
     now = time.time()
-    for k in list(LOGIN_CAPTCHAS.keys()):
-        if LOGIN_CAPTCHAS[k][1] < now:
-            LOGIN_CAPTCHAS.pop(k, None)
+    for key in list(LOGIN_CAPTCHAS):
+        if LOGIN_CAPTCHAS[key][1] < now:
+            LOGIN_CAPTCHAS.pop(key, None)
+    return cid, code
 
-    return {"captcha_id": cid, "captcha_code": code}
+
+@app.get("/api/captcha")
+async def get_captcha():
+    cid, _ = _issue_captcha()
+    return {"captcha_id": cid, "image_url": f"/api/captcha/{cid}/image"}
+
+
+@app.get("/api/captcha/{captcha_id}/image")
+async def captcha_image(captcha_id: str):
+    challenge = LOGIN_CAPTCHAS.get(captcha_id)
+    if not challenge or challenge[1] < time.time():
+        raise HTTPException(status_code=404, detail="کد امنیتی منقضی شده است")
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+        image = Image.new("RGB", (180, 62), (15, 13, 23))
+        draw = ImageDraw.Draw(image)
+        for _ in range(18):
+            x1, y1 = secrets.randbelow(180), secrets.randbelow(62)
+            x2, y2 = secrets.randbelow(180), secrets.randbelow(62)
+            draw.line((x1, y1, x2, y2), fill=(65, 48, 88), width=1)
+        try:
+            font = ImageFont.load_default(size=32)
+        except TypeError:
+            font = ImageFont.load_default()
+        for index, char in enumerate(challenge[0]):
+            draw.text((22 + index * 29, 19 + secrets.randbelow(7)), char,
+                      font=font, fill=(245, 239, 255), stroke_width=1,
+                      stroke_fill=(239, 35, 60))
+        output = io.BytesIO()
+        image.save(output, format="PNG", optimize=True)
+        return Response(output.getvalue(), media_type="image/png",
+                        headers={"Cache-Control": "no-store, no-cache, must-revalidate",
+                                 "Pragma": "no-cache", "X-Content-Type-Options": "nosniff"})
+    except Exception as exc:
+        logger.exception("Captcha image rendering failed")
+        raise HTTPException(status_code=500, detail="ساخت تصویر امنیتی ناموفق بود") from exc
 
 
 @app.post("/api/login")
@@ -1733,12 +1828,11 @@ async def api_logout(request: Request):
 
 @app.get("/api/me")
 async def api_me(request: Request):
-    return {
-        "authenticated": await is_valid_session(request.cookies.get(SESSION_COOKIE)),
-        "username": AUTH["username"],
-        "app_name": APP_NAME,
-        "version": APP_VERSION,
-    }
+    authenticated = await is_valid_session(request.cookies.get(SESSION_COOKIE))
+    result = {"authenticated": authenticated, "app_name": APP_NAME, "version": APP_VERSION}
+    if authenticated:
+        result["username"] = AUTH["username"]
+    return result
 
 
 @app.post("/api/change-credentials")
@@ -1783,6 +1877,22 @@ async def telegram_settings(request: Request, _=Depends(require_auth)):
     body = await request.json()
     token = str(body.get("token", "")).strip()
     admin_ids = str(body.get("admin_ids", "")).strip()
+    token_file = DATA_DIR / "telegram_bot.token"
+    token_tmp = token_file.with_suffix(".tmp")
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        if token:
+            with open(token_tmp, "w", encoding="utf-8") as handle:
+                handle.write(token)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(token_tmp, 0o600)
+            os.replace(token_tmp, token_file)
+        else:
+            token_file.unlink(missing_ok=True)
+    except OSError as exc:
+        token_tmp.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="ذخیره امن توکن ربات ناموفق بود") from exc
     BOT_SETTINGS["token"] = token
     BOT_SETTINGS["admin_ids"] = admin_ids
     BOT_SETTINGS["enabled"] = bool(token)
@@ -2445,13 +2555,11 @@ async def login_page(request: Request):
         return RedirectResponse(url="/dashboard")
 
     from pages import LOGIN_HTML
-    alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ"
-    cid = secrets.token_urlsafe(16)
-    code = "".join(secrets.choice(alphabet) for _ in range(5))
-    LOGIN_CAPTCHAS[cid] = (code, time.time() + 300)
-
-    html = LOGIN_HTML.replace("__CAPTCHA_ID__", cid).replace("__CAPTCHA_CODE__", code)
-    return HTMLResponse(content=html)
+    cid, _ = _issue_captcha()
+    html = LOGIN_HTML.replace("__CAPTCHA_ID__", cid).replace(
+        "__CAPTCHA_IMAGE__", f"/api/captcha/{cid}/image"
+    )
+    return HTMLResponse(content=html, headers={"Cache-Control": "no-store"})
 
 
 @app.get("/dashboard", response_class=HTMLResponse)
