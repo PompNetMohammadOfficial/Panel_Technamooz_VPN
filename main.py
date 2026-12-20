@@ -1270,14 +1270,16 @@ async def core_renew_link(uid: str, request: Request, _=Depends(require_auth)):
     client, inbound_id, inbound, clients = await _core_snapshot()
     try:
         row = next((dict(x) for x in clients if str(x.get("id")) == uid), None)
-        if row is None: raise HTTPException(status_code=404, detail="سرویس پیدا نشد")
+        if row is None:
+            raise HTTPException(status_code=404, detail="سرویس پیدا نشد")
         base = max(int(row.get("expiryTime", 0) or 0), int(time.time() * 1000))
         row["expiryTime"] = base + days * 86400 * 1000
         row["enable"] = True
-        await client.update_client(inbound_id, row)
+        target_ids = _core_target_inbound_ids(row, inbound_id)
+        await asyncio.gather(*(client.update_client(target_id, _core_native_client(row)) for target_id in target_ids))
         if body.get("reset_usage"):
-            await client.reset_client_traffic(inbound_id, str(row.get("email") or ""))
-        return {"ok": True, "expires_at": _core_expiry_text(row["expiryTime"])}
+            await asyncio.gather(*(client.reset_client_traffic(target_id, str(row.get("email") or "")) for target_id in target_ids))
+        return {"ok": True, "expires_at": _core_expiry_text(row["expiryTime"]), "source": "core"}
     except (XUIError, ValueError) as exc:
         raise HTTPException(status_code=502, detail="تمدید در هسته تأیید نشد") from exc
     finally:
@@ -1289,9 +1291,11 @@ async def core_reset_link(uid: str, _=Depends(require_auth)):
     client, inbound_id, inbound, clients = await _core_snapshot()
     try:
         row = next((x for x in clients if str(x.get("id")) == uid), None)
-        if row is None: raise HTTPException(status_code=404, detail="سرویس پیدا نشد")
-        await client.reset_client_traffic(inbound_id, str(row.get("email") or ""))
-        return {"ok": True, "source": "core"}
+        if row is None:
+            raise HTTPException(status_code=404, detail="سرویس پیدا نشد")
+        target_ids = _core_target_inbound_ids(row, inbound_id)
+        await asyncio.gather(*(client.reset_client_traffic(target_id, str(row.get("email") or "")) for target_id in target_ids))
+        return {"ok": True, "source": "core", "inbound_ids": target_ids}
     except XUIError as exc:
         raise HTTPException(status_code=502, detail="صفرکردن مصرف در هسته تأیید نشد") from exc
     finally:
@@ -2067,26 +2071,10 @@ async def core_create_client(request: Request, _=Depends(require_auth)):
 
 @app.patch("/api/core/clients/{client_uuid}")
 async def core_update_client(client_uuid: str, request: Request, _=Depends(require_auth)):
-    """Update an existing core client without touching the panel database directly."""
-    if not adapter_configured():
-        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
     body = await request.json()
-    inbound_id = _configured_xui_inbound_id()
-    client = XUIClient.from_env()
+    client, inbound_id, inbound, clients = await _core_snapshot()
     try:
-        inbounds = await client.list_inbounds()
-        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
-        if inbound is None:
-            raise HTTPException(status_code=404, detail="Configured inbound was not found")
-        try:
-            settings = json.loads(inbound.get("settings") or "{}")
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail="Core inbound settings are invalid") from exc
-        clients = settings.get("clients", []) if isinstance(settings, dict) else []
-        current = next(
-            (dict(item) for item in clients if isinstance(item, dict) and str(item.get("id")) == client_uuid),
-            None,
-        )
+        current = next((dict(item) for item in clients if str(item.get("id")) == client_uuid), None)
         if current is None:
             raise HTTPException(status_code=404, detail="Core client was not found")
         if "enable" in body:
@@ -2099,19 +2087,15 @@ async def core_update_client(client_uuid: str, request: Request, _=Depends(requi
             current["limitIp"] = max(0, int(body["limit_ip"] or 0))
         if "flow" in body:
             current["flow"] = str(body["flow"] or "")
-        await client.update_client(inbound_id, current)
+        target_ids = _core_target_inbound_ids(current, inbound_id)
+        await asyncio.gather(*(client.update_client(target_id, _core_native_client(current)) for target_id in target_ids))
         log_activity("update", f"Core client {client_uuid[:8]} updated", "ok")
         return {
-            "ok": True,
-            "core": "3x-ui",
-            "inbound_id": inbound_id,
+            "ok": True, "core": "3x-ui", "inbound_ids": target_ids,
             "client": {
-                "id": current.get("id"),
-                "email": current.get("email"),
-                "enable": current.get("enable", True),
-                "totalGB": current.get("totalGB", 0),
-                "expiryTime": current.get("expiryTime", 0),
-                "limitIp": current.get("limitIp", 0),
+                "id": current.get("id"), "email": current.get("email"),
+                "enable": current.get("enable", True), "totalGB": current.get("totalGB", 0),
+                "expiryTime": current.get("expiryTime", 0), "limitIp": current.get("limitIp", 0),
             },
         }
     except (XUIError, ValueError) as exc:
@@ -2123,25 +2107,13 @@ async def core_update_client(client_uuid: str, request: Request, _=Depends(requi
 
 @app.get("/api/core/clients/{client_uuid}/traffic")
 async def core_client_traffic(client_uuid: str, _=Depends(require_auth)):
-    if not adapter_configured():
-        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
-    inbound_id = _configured_xui_inbound_id()
-    client = XUIClient.from_env()
+    client, inbound_id, inbound, clients = await _core_snapshot()
     try:
-        inbounds = await client.list_inbounds()
-        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
-        if inbound is None:
-            raise HTTPException(status_code=404, detail="Configured inbound was not found")
-        settings = json.loads(inbound.get("settings") or "{}")
-        clients = settings.get("clients", []) if isinstance(settings, dict) else []
-        target = next(
-            (item for item in clients if isinstance(item, dict) and str(item.get("id")) == client_uuid),
-            None,
-        )
+        target = next((item for item in clients if str(item.get("id")) == client_uuid), None)
         if target is None:
             raise HTTPException(status_code=404, detail="Core client was not found")
         traffic = await client.client_traffic(str(target.get("email") or ""))
-        return {"core": "3x-ui", "client_uuid": client_uuid, "traffic": traffic}
+        return {"core": "3x-ui", "client_uuid": client_uuid, "inbound_ids": _core_target_inbound_ids(target, inbound_id), "traffic": traffic}
     except (XUIError, ValueError) as exc:
         logger.warning("3x-ui client traffic lookup failed: %s", exc)
         raise HTTPException(status_code=502, detail="Core traffic lookup failed") from exc
@@ -2151,26 +2123,15 @@ async def core_client_traffic(client_uuid: str, _=Depends(require_auth)):
 
 @app.post("/api/core/clients/{client_uuid}/reset-traffic")
 async def core_reset_client_traffic(client_uuid: str, _=Depends(require_auth)):
-    if not adapter_configured():
-        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
-    inbound_id = _configured_xui_inbound_id()
-    client = XUIClient.from_env()
+    client, inbound_id, inbound, clients = await _core_snapshot()
     try:
-        inbounds = await client.list_inbounds()
-        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
-        if inbound is None:
-            raise HTTPException(status_code=404, detail="Configured inbound was not found")
-        settings = json.loads(inbound.get("settings") or "{}")
-        clients = settings.get("clients", []) if isinstance(settings, dict) else []
-        target = next(
-            (item for item in clients if isinstance(item, dict) and str(item.get("id")) == client_uuid),
-            None,
-        )
+        target = next((item for item in clients if str(item.get("id")) == client_uuid), None)
         if target is None:
             raise HTTPException(status_code=404, detail="Core client was not found")
-        await client.reset_client_traffic(inbound_id, str(target.get("email") or ""))
+        target_ids = _core_target_inbound_ids(target, inbound_id)
+        await asyncio.gather(*(client.reset_client_traffic(target_id, str(target.get("email") or "")) for target_id in target_ids))
         log_activity("reset", f"Core client {client_uuid[:8]} traffic reset", "ok")
-        return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id, "client_uuid": client_uuid}
+        return {"ok": True, "core": "3x-ui", "inbound_ids": target_ids, "client_uuid": client_uuid}
     except (XUIError, ValueError) as exc:
         logger.warning("3x-ui client traffic reset failed: %s", exc)
         raise HTTPException(status_code=502, detail="Core did not confirm traffic reset") from exc
@@ -2180,50 +2141,19 @@ async def core_reset_client_traffic(client_uuid: str, _=Depends(require_auth)):
 
 @app.delete("/api/core/clients/{client_uuid}")
 async def core_delete_client(client_uuid: str, _=Depends(require_auth)):
-    if not adapter_configured():
-        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
-    inbound_id = _configured_xui_inbound_id()
-    client = XUIClient.from_env()
+    client, inbound_id, inbound, clients = await _core_snapshot()
     try:
-        await client.delete_client(inbound_id, client_uuid)
-        log_activity("delete", f"3x-ui client {client_uuid[:8]} deleted", "info")
-        return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id}
-    except (XUIError, ValueError) as exc:
+        target = next((item for item in clients if str(item.get("id")) == client_uuid), None)
+        if target is None:
+            raise HTTPException(status_code=404, detail="Core client was not found")
+        target_ids = _core_target_inbound_ids(target, inbound_id)
+        await asyncio.gather(*(client.delete_client(target_id, client_uuid) for target_id in target_ids))
+        return {"ok": True, "core": "3x-ui", "inbound_ids": target_ids, "client_uuid": client_uuid}
+    except XUIError as exc:
         logger.warning("3x-ui client deletion failed: %s", exc)
-        raise HTTPException(status_code=502, detail="3x-ui did not confirm client deletion") from exc
+        raise HTTPException(status_code=502, detail="Core did not confirm client deletion") from exc
     finally:
         await client.close()
-
-
-@app.post("/api/links")
-async def create_link(request: Request, _=Depends(require_auth)):
-    body = await request.json()
-    uid, link_data = await make_link(
-        label=str(body.get("label", "کانفیگ جدید")).strip(),
-        limit_value=float(body.get("limit_value", 0) or 0),
-        limit_unit=str(body.get("limit_unit", "GB")),
-        expires_days=float(body.get("expires_days", 0) or 0),
-        note=str(body.get("note", "")).strip(),
-        sub_id=body.get("sub_id") or None,
-        protocol=str(body.get("protocol", DEFAULT_PROTOCOL)),
-        fingerprint=body.get("fingerprint"),
-        alpn=body.get("alpn"),
-        port=int(body.get("port", DEFAULT_PORT) or DEFAULT_PORT),
-        ip_limit=int(body.get("ip_limit", 0) or 0),
-        speed_limit_value=float(body.get("speed_limit_value", 0) or 0),
-        speed_limit_unit=str(body.get("speed_limit_unit", "Mbps")),
-        clean_ip=str(body.get("clean_ip", "")).strip(),
-        plan=str(body.get("plan", "vip")),
-    )
-    host = get_host(request)
-    return {
-        "uuid": uid,
-        "link": link_data,
-        "vless_link": vless_link_for_link(link_data, uid, host),
-        "sub_url": f"https://{host}/sub/{uid}",
-        "clash_url": f"https://{host}/sub/{uid}/clash",
-        "singbox_url": f"https://{host}/sub/{uid}/singbox",
-    }
 
 
 @app.get("/api/links")
