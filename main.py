@@ -87,34 +87,58 @@ app.add_middleware(
 
 
 async def load_state():
+    """Load persisted state or fail startup; never silently replace unreadable user data."""
     global LINKS, AUTH, SUBS
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not DATA_FILE.exists():
+        logger.info("No persisted state found; starting with a new state file")
+        return
+
     try:
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        if DATA_FILE.exists():
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                raw = f.read()
-            data = json.loads(raw)
-            loaded_links = data.get("links", {})
-            loaded_subs = data.get("subs", {})
-            BOT_SETTINGS.update(data.get("telegram", {}))
+        with open(DATA_FILE, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        if not isinstance(data, dict):
+            raise ValueError("state root must be a JSON object")
 
-            for item in loaded_links.values():
-                if item.get("protocol") == "xhttp-stream-one":
-                    item["protocol"] = "xhttp-stream-up"
+        loaded_links = data.get("links", {})
+        loaded_subs = data.get("subs", {})
+        loaded_telegram = data.get("telegram", {})
+        if not isinstance(loaded_links, dict):
+            raise ValueError("state.links must be an object")
+        if not isinstance(loaded_subs, dict):
+            raise ValueError("state.subs must be an object")
+        if not isinstance(loaded_telegram, dict):
+            raise ValueError("state.telegram must be an object")
+        if any(not isinstance(item, dict) for item in loaded_links.values()):
+            raise ValueError("each state.links entry must be an object")
+        if any(not isinstance(item, dict) for item in loaded_subs.values()):
+            raise ValueError("each state.subs entry must be an object")
 
-            LINKS.update(loaded_links)
-            SUBS.update(loaded_subs)
-            if "password_hash" in data:
-                AUTH["password_hash"] = data["password_hash"]
-            if data.get("username"):
-                AUTH["username"] = str(data["username"]).strip()
-            logger.info(f"Loaded state: {len(LINKS)} links, {len(SUBS)} subs")
+        for item in loaded_links.values():
+            if item.get("protocol") == "xhttp-stream-one":
+                item["protocol"] = "xhttp-stream-up"
+
+        LINKS.clear()
+        LINKS.update(loaded_links)
+        SUBS.clear()
+        SUBS.update(loaded_subs)
+        BOT_SETTINGS.update(loaded_telegram)
+        if "password_hash" in data:
+            AUTH["password_hash"] = data["password_hash"]
+        if data.get("username"):
+            AUTH["username"] = str(data["username"]).strip()
+        logger.info(f"Loaded state: {len(LINKS)} links, {len(SUBS)} subs")
     except Exception as e:
-        logger.warning(f"Could not load state: {e}")
+        logger.exception("Persistent state could not be loaded; refusing startup to protect existing data")
+        raise RuntimeError(
+            "Persistent state is unreadable or invalid; refusing to start without risking data loss"
+        ) from e
 
 
 async def save_state():
+    """Atomically persist state and propagate failures to callers."""
     async with SAVE_LOCK:
+        tmp = DATA_FILE.with_suffix(".tmp")
         try:
             DATA_DIR.mkdir(parents=True, exist_ok=True)
             data = {
@@ -125,12 +149,20 @@ async def save_state():
                 "telegram": {**dict(BOT_SETTINGS), "token": ""},
                 "saved_at": datetime.now().isoformat(),
             }
-            tmp = DATA_FILE.with_suffix(".tmp")
+            serialized = json.dumps(data, ensure_ascii=False, indent=2)
             with open(tmp, "w", encoding="utf-8") as f:
-                f.write(json.dumps(data, ensure_ascii=False, indent=2))
-            tmp.replace(DATA_FILE)
+                f.write(serialized)
+                f.flush()
+                os.fsync(f.fileno())
+            os.chmod(tmp, 0o600)
+            os.replace(tmp, DATA_FILE)
         except Exception as e:
-            logger.warning(f"Could not save state: {e}")
+            try:
+                tmp.unlink(missing_ok=True)
+            except OSError:
+                pass
+            logger.exception("Persistent state could not be saved")
+            raise RuntimeError("Persistent state could not be saved; operation was not confirmed") from e
 
 
 # ── In-memory state ───────────────────────────────────────────────────────────
