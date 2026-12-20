@@ -1828,6 +1828,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       <button class="btn btn-p" onclick="createCoreClient()"><i class="ti ti-user-plus"></i> ساخت کاربر در 3x-ui</button>
     </div>
   </div>
+  <div class="card" id="core-created-card" style="display:none;margin-bottom:16px">
+    <div class="card-title"><i class="ti ti-circle-check" style="color:var(--green-t)"></i> لینک اشتراک ساخته‌شده در هستهٔ اصلی</div>
+    <div class="vl-code" id="core-created-url" style="word-break:break-all"></div>
+    <div class="vl-actions"><button class="btn btn-p" onclick="cpText('core-created-url')"><i class="ti ti-copy"></i> کپی لینک اشتراک</button><button class="btn btn-g" onclick="qrFor('core-created-url')"><i class="ti ti-qrcode"></i> نمایش QR</button></div>
+    <p class="tb-sub" style="margin-top:10px">این لینک از شناسهٔ اشتراک واقعی ساخته‌شده در 3x-ui دریافت شده است؛ برای اتصال، آن را در V2RayNG وارد کنید.</p>
+  </div>
   <div class="card"><div class="card-title"><i class="ti ti-users"></i> کاربران واقعی Inbound</div><div class="table-wrap"><table class="tbl"><thead><tr><th>شناسه</th><th>کاربر</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="core-clients"><tr><td colspan="4">برای دریافت اطلاعات، اتصال هسته را بررسی کنید.</td></tr></tbody></table></div></div>
 </section>
 <section class="pg" id="pg-security">
@@ -2065,7 +2071,7 @@ async function loadCore(){
     if(!cr.ok) throw new Error(cd.detail||'دریافت کاربران ناموفق بود');
     const rows=cd.clients||[];
     document.getElementById('core-client-count').textContent=String(rows.length);
-    document.getElementById('core-clients').innerHTML=rows.length?rows.map(c=>'<tr><td><code>'+esc((c.id||'').slice(0,12))+'</code></td><td>'+esc(c.email||'—')+'</td><td>'+(c.enable?'فعال':'غیرفعال')+'</td><td><button class="btn btn-d btn-sm" onclick="deleteCoreClient(\''+esc(c.id||'')+'\')">حذف از هسته</button></td></tr>').join(''):'<tr><td colspan="4">کاربری در Inbound انتخاب‌شده وجود ندارد.</td></tr>';
+    document.getElementById('core-clients').innerHTML=rows.length?rows.map(c=>'<tr><td><code>'+esc((c.id||'').slice(0,12))+'</code></td><td>'+esc(c.email||'—')+'</td><td>'+(c.enable?'فعال':'غیرفعال')+'</td><td>'+(c.subscription_url?'<a class="btn btn-o btn-sm" href="'+esc(c.subscription_url)+'" target="_blank" rel="noopener">اشتراک</a> ':'')+'<button class="btn btn-d btn-sm" onclick="deleteCoreClient(\''+esc(c.id||'')+'\')">حذف از هسته</button></td></tr>').join(''):'<tr><td colspan="4">کاربری در Inbound انتخاب‌شده وجود ندارد.</td></tr>';
   }catch(e){
     state.textContent='قطع / تنظیم‌نشده'; state.className='badge bg-red';
     api.textContent='تأیید نشد'; document.getElementById('core-detail').textContent=e.message;
@@ -2086,6 +2092,10 @@ async function createCoreClient(){
   try{
     const r=await authF('/api/core/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
     const d=await r.json(); if(!r.ok)throw Error(d.detail||'ساخت کاربر تأیید نشد');
+    if(d.subscription_url){
+      document.getElementById('core-created-card').style.display='block';
+      document.getElementById('core-created-url').textContent=d.subscription_url;
+    }
     toast('ساخت کاربر در هسته تأیید شد','ok'); document.getElementById('core-label').value=''; await loadCore();
   }catch(e){toast(e.message,'err')}
 }
