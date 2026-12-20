@@ -3,6 +3,7 @@
 <p align="center"><img src="assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD original emblem with red heartbeat" width="300"></p>
 
 <p align="center"><strong>POMP NET MOHAMMAD ❤️</strong></p>
+<p align="center"><img src="assets/heartbeat.svg" alt="Animated red POMP NET heartbeat" width="100%"></p>
 
 # POMP NET MOHAMMAD
 ### POMP NET MOHAMMAD
