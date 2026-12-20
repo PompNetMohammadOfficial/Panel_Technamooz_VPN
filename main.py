@@ -1068,7 +1068,7 @@ async def _core_fetch_subscription(sub_ids: list[str]) -> str:
                 url = subscription_fetch_url(sub_id)
                 if not url:
                     continue
-                response = await session.get(url)
+                response = await session.get(url, headers={"Host": os.environ.get("XUI_SUB_FETCH_HOST", os.environ.get("RAILWAY_PUBLIC_DOMAIN", ""))})
                 response.raise_for_status()
                 raw = response.text.strip()
                 try:
