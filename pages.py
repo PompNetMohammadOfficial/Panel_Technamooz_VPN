@@ -1304,7 +1304,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   box-shadow: 0 8px 30px rgba(0,0,0,0.25);
   transition: border-color 0.25s;
 }
-.technamooz-social-card:hover { border-color: var(--accent); }
+.pompnet-social-card:hover { border-color: var(--accent); }
 .tsc-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
 .tsc-left { display: flex; align-items: center; gap: 12px; }
 .tsc-logo { width: 42px; height: 42px; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-bh); box-shadow: 0 0 16px var(--accent-d); }
@@ -1523,7 +1523,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   <div class="dash-footer">
     <span class="df-text">POMP NET MOHAMMAD <i class="ti ti-heart-filled" style="color:#ef233c" aria-label="قلب قرمز"></i></span>
     <span class="df-text">قدرت ساخت، آزادی انتخاب، کنترل در دستان تو</span>
-    <a class="df-link" href="#_support" target="_blank"><i class="ti ti-headset"></i> پشتیبانی</a>
+    <a class="df-link" href="https://t.me/NovaTunneli" target="_blank" rel="noopener"><i class="ti ti-headset"></i> پشتیبانی</a>
   </div>
 </section>
 <section class="pg" id="pg-links">
@@ -1955,37 +1955,33 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       </div>
     </div>
     <div class="srv-tiles">
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://t.me/NovaTunneli" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-telegram"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">تلگرام پشتیبانی</div><div class="srv-tile-val">لینک در تنظیمات ثبت نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">Support</div><div class="srv-tile-val">@NovaTunneli · POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://t.me/pompnet" target="_blank" rel="noopener" style="text-decoration:none">
+        <div class="srv-tile-icon"><i class="ti ti-broadcast"></i></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">کانال رسمی</div><div class="srv-tile-val">@pompnet</div></div>
+      </a>
+      <a class="srv-tile" href="https://t.me/pompnett" target="_blank" rel="noopener" style="text-decoration:none">
+        <div class="srv-tile-icon"><i class="ti ti-users"></i></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">گروه رسمی</div><div class="srv-tile-val">@pompnett</div></div>
+      </a>
+      <a class="srv-tile" href="https://instagram.com/mohammad_panel_pomp_net" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-instagram"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">اینستاگرام</div><div class="srv-tile-val">تنظیم نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">Instagram</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://youtube.com/@pompnetmohammad_m" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-youtube"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">یوتیوب</div><div class="srv-tile-val">تنظیم نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">YouTube</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
-        <div class="srv-tile-icon"><i class="ti ti-brand-x"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">شبکه اجتماعی</div><div class="srv-tile-val">تنظیم نشده</div></div>
-      </a>
-      <a class="srv-tile" href="https://github.com/PompNetMohammadOfficial" target="_blank" style="text-decoration:none;cursor:pointer">
+      <a class="srv-tile" href="https://github.com/PompNetMohammadOfficial" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-github"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">توسعه و پشتیبانی</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">GitHub</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://pompnet.paroond.ir/" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-world-www"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">وب‌سایت رسمی</div><div class="srv-tile-val">تنظیم نشده</div></div>
-      </a>
-      <a class="srv-tile" href="https://t.me/NovaTunneli" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer">
-        <div class="srv-tile-icon"><i class="ti ti-message-circle"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">پشتیبانی مستقیم</div><div class="srv-tile-val">لینک در تنظیمات ثبت نشده</div></div>
-      </a>
-      <a class="srv-tile" href="#" style="text-decoration:none;cursor:pointer">
-        <div class="srv-tile-icon"><i class="ti ti-mail"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">ایمیل پشتیبانی</div><div class="srv-tile-val">ثبت نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">وب‌سایت رسمی</div><div class="srv-tile-val">pompnet.paroond.ir</div></div>
       </a>
     </div>
   </div>
@@ -3022,7 +3018,7 @@ input:focus,select:focus,textarea:focus{{border-color:var(--accent)!important;bo
   <div id="root">
     <div class="empty-state"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i>در حال بارگذاری...</div>
   </div>
-  <div class="footer">پشتیبانی: <a href="#" target="_blank">تنظیم‌نشده</a> · POMP NET MOHAMMAD</div>
+  <div class="footer">Support: <a href="https://t.me/NovaTunneli" target="_blank" rel="noopener">@NovaTunneli</a> · POMP NET MOHAMMAD <i class="ti ti-heart-filled" style="color:#ef233c"></i></div>
 </div>
 <script>
 const UUID_KEY='{uuid_key}';
