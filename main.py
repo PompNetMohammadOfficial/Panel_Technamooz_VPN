@@ -63,6 +63,7 @@ def _load_or_create_secret() -> str:
                 return existing
         new_secret = secrets.token_urlsafe(32)
         SECRET_FILE.write_text(new_secret, encoding="utf-8")
+        os.chmod(SECRET_FILE, 0o600)
         return new_secret
     except Exception as e:
         logger.exception("Persistent SECRET_KEY could not be loaded or created; refusing startup")
@@ -130,8 +131,8 @@ async def load_state():
         # precedence when present.
         token_file = DATA_DIR / "telegram_bot.token"
         stored_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-        if token_file.exists():
-            stored_token = token_file.read_text(encoding="utf-8").strip() or stored_token
+        if not stored_token and token_file.exists():
+            stored_token = token_file.read_text(encoding="utf-8").strip()
         BOT_SETTINGS["token"] = stored_token
         BOT_SETTINGS["enabled"] = bool(stored_token)
         if "password_hash" in data:
