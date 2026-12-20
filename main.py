@@ -1428,7 +1428,13 @@ async def core_create_client(request: Request, _=Depends(require_auth)):
     client = XUIClient.from_env()
     try:
         sub_id = secrets.token_urlsafe(9)
-    await client.add_client(
+        sub_url = subscription_url(sub_id)
+        if not sub_url:
+            raise HTTPException(
+                status_code=503,
+                detail="XUI_SUB_URL_TEMPLATE must be configured before creating clients",
+            )
+        await client.add_client(
             inbound_id,
             client_uuid=uid,
             email=email,
@@ -1438,7 +1444,6 @@ async def core_create_client(request: Request, _=Depends(require_auth)):
             flow=str(body.get("flow") or ""),
             sub_id=sub_id,
         )
-        sub_url = subscription_url(sub_id)
         log_activity("create", f"3x-ui client «{label}» created", "ok")
         return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id, "uuid": uid, "email": email, "sub_id": sub_id, "subscription_url": sub_url}
     except (XUIError, ValueError) as exc:
