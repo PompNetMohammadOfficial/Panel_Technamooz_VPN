@@ -478,7 +478,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
           <span>POMP NET MOHAMMAD</span><i class="ti ti-heart-filled" style="color:#ef233c" aria-label="red heart"></i>
         </h1>
         <div class="version-tag">POMP NET MOHAMMAD</div>
-        <p class="brand-desc" id="i18n-sub">Enterprise VPN Config Generator & Traffic Controller</p>
+        <p class="brand-desc" id="i18n-sub">POMP NET MOHAMMAD · Premium Service Management</p>
       </div>
 
       <div class="pn-login-welcome" role="status">
@@ -534,7 +534,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
 
       <div class="login-footer">
         <div class="login-footer-text" id="i18n-dev-by">
-          Developed by <strong>POMP NET MOHAMMAD</strong>
+          Customized &amp; maintained by <strong>POMP NET MOHAMMAD</strong>
         </div>
         <div class="social-links">
           <a href="https://youtube.com/@pompnetmohammad_m" class="social-link" title="POMP NET MOHAMMAD YouTube" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i></a>
@@ -562,7 +562,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         captchaLabel: "Security Code",
         btnText: "Sign In to Dashboard",
         loggingIn: "Signing in...",
-        devBy: "Developed by <strong>POMP NET MOHAMMAD</strong>",
+        devBy: "Customized &amp; maintained by <strong>POMP NET MOHAMMAD</strong>",
         langBtn: "فارسی",
       },
       fa: {
@@ -574,7 +574,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         captchaLabel: "کد امنیتی (کپچا)",
         btnText: "ورود به داشبورد مدیریت",
         loggingIn: "در حال بررسی و ورود...",
-        devBy: "توسعه‌یافته توسط <strong>POMP NET MOHAMMAD</strong>",
+        devBy: "سفارشی‌سازی و پشتیبانی توسط <strong>POMP NET MOHAMMAD</strong>",
         langBtn: "English",
       }
     };
@@ -1468,7 +1468,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
 <div class="mob-top">
   <div class="ml">
     <div class="mob-logo"><img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD"></div>
-    <span class="mob-title">POMP NET <i class="ti ti-heart-filled" style="color:#ef233c"></i></span>
+    <span class="mob-title">POMP NET MOHAMMAD <i class="ti ti-heart-filled" style="color:#ef233c"></i></span>
   </div>
   <div class="mob-right">
     <button class="theme-mob" id="theme-mob-btn" onclick="toggleTheme()"><i class="ti ti-sun" id="theme-mob-icon"></i></button>
