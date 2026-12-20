@@ -1445,8 +1445,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       <div class="fg" style="flex:1"><label>محدودیت آی‌پی (0 = نامحدود)</label><input class="fi" id="el-iplimit" type="number" min="0" step="1" style="width:100%"></div>
     </div>
     <div class="form-row" style="margin-bottom:16px">
-      <div class="fg" style="flex:1"><label>محدودیت سرعت (0 = نامحدود)</label><input class="fi" id="el-speed" type="number" min="0" step="0.5" style="width:100%"></div>
-      <div class="fg"><label>واحد</label><select class="fs" id="el-speed-unit"><option value="MBIT">Mbps</option><option value="KB">KB/s</option><option value="MB">MB/s</option></select></div>
+      <div class="fg" style="flex:1"><label>محدودیت سرعت (در هسته پشتیبانی نمی‌شود)</label><input class="fi" id="el-speed" type="number" min="0" step="0.5" style="width:100%" value="0" disabled></div>
+      <div class="fg"><label>واحد</label><select class="fs" id="el-speed-unit" disabled><option value="MBIT">Mbps</option><option value="KB">KB/s</option><option value="MB">MB/s</option></select></div>
     </div>
     <div class="cl"><i class="ti ti-info-circle"></i><span>برای حفظ انقضای فعلی، فیلد انقضا را صفر بگذارید.</span></div>
     <div style="margin-top:16px;display:flex;gap:8px;justify-content:flex-end">
@@ -1627,7 +1627,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
         <select id="nl-proto" style="display:none">
           <option value="vless-ws">VLESS / WebSocket</option>
           <option value="trojan-ws">Trojan / WebSocket</option>
-          <option value="xhttp-packet-up">XHTTP Ultra · packet-up</option>
           <option value="xhttp-stream-up">XHTTP Ultra · stream-up</option>
         </select>
         <div class="proto-cards">
@@ -1637,12 +1636,6 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
             <div class="proto-card-title">VLESS / WS</div>
             <div class="proto-card-desc">پایدار و همه‌منظوره</div>
           </div>
-          <div class="proto-card" data-val="xhttp-packet-up" onclick="selectProto('xhttp-packet-up',this)">
-            <div class="proto-card-check"><i class="ti ti-check"></i></div>
-            <div class="proto-card-icon"><i class="ti ti-bolt"></i></div>
-            <div class="proto-card-title">XHTTP · packet-up</div>
-            <div class="proto-card-desc">سازگار با CDN</div>
-          </div>
           <div class="proto-card" data-val="xhttp-stream-up" onclick="selectProto('xhttp-stream-up',this)">
             <div class="proto-card-check"><i class="ti ti-check"></i></div>
             <div class="proto-card-icon"><i class="ti ti-rocket"></i></div>
@@ -1651,7 +1644,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
           </div>
         </div>
       </div>
-      <div class="cp-row">
+      <div class="cp-row" style="display:none">
         <div class="cp-block">
           <div class="cp-block-label"><i class="ti ti-fingerprint"></i> Fingerprint (uTLS)</div>
           <select class="cp-input-full fs" id="nl-fp">
@@ -1683,8 +1676,8 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       </div>
       <div class="cp-row mb16">
         <div class="cp-block">
-          <div class="cp-block-label"><i class="ti ti-route"></i> پورت اتصال</div>
-          <input class="cp-input-full" id="nl-port" type="number" min="1" max="65535" placeholder="443" value="443">
+          <div class="cp-block-label"><i class="ti ti-route"></i> پورت عمومی هسته</div>
+          <input class="cp-input-full" id="nl-port" type="number" min="1" max="65535" placeholder="443" value="443" disabled>
         </div>
         <div class="cp-block">
           <div class="cp-block-label"><i class="ti ti-users"></i> محدودیت آی‌پی / کاربر هم‌زمان</div>
@@ -1699,16 +1692,16 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       </div>
       <div class="cp-row mb16">
         <div class="cp-block" style="flex:1">
-          <div class="cp-block-label"><i class="ti ti-gauge"></i> محدودیت سرعت</div>
+          <div class="cp-block-label"><i class="ti ti-gauge"></i> محدودیت سرعت (در هسته پشتیبانی نمی‌شود)</div>
           <div class="form-row">
-            <input class="cp-input-full" id="nl-speed" type="number" min="0" step="0.5" placeholder="0 = نامحدود" value="0" style="flex:1">
+            <input class="cp-input-full" id="nl-speed" type="number" min="0" step="0.5" placeholder="در هسته پشتیبانی نمی‌شود" value="0" style="flex:1" disabled>
             <select class="fs" id="nl-speed-unit" style="flex:0 0 100px">
               <option value="MBIT" selected>Mbps</option>
               <option value="KB">KB/s</option>
               <option value="MB">MB/s</option>
             </select>
           </div>
-          <div class="chip-row" id="speed-chips">
+          <div class="chip-row" id="speed-chips" style="display:none">
             <span class="chip active" onclick="setSpeedLimit(0,this)">نامحدود</span>
             <span class="chip" onclick="setSpeedLimit(1,this)">۱ Mbps</span>
             <span class="chip" onclick="setSpeedLimit(5,this)">۵ Mbps</span>
@@ -2321,9 +2314,9 @@ async function loadLinks(){
       <div class="cfg-badges-col">
         ${protoBadge(l.protocol)}
         <span class="cfg-sub-tag" title="پورت اتصال"><i class="ti ti-route"></i> :${l.port||443}</span>
-        <span class="cfg-sub-tag" title="Fingerprint"><i class="ti ti-fingerprint"></i> ${esc(l.fingerprint||'chrome')}</span>
-        <span class="cfg-sub-tag" title="آی‌پی‌های متصل / محدودیت"><i class="ti ti-users"></i> ${l.connected_ips||0}${l.ip_limit?('/'+l.ip_limit):' (∞)'}</span>
-        <span class="cfg-sub-tag" title="محدودیت سرعت"><i class="ti ti-gauge"></i> ${l.speed_limit_bytes?((l.speed_limit_bytes*8/1024/1024).toFixed(1)+' Mbps'):'نامحدود'}</span>
+        <span class="cfg-sub-tag" title="Fingerprint"><i class="ti ti-fingerprint"></i> ${esc(l.fingerprint||'هسته اصلی')}</span>
+        <span class="cfg-sub-tag" title="آی‌پی‌های متصل / محدودیت"><i class="ti ti-users"></i> ${l.connected_ips==null?'نامشخص':l.connected_ips}${l.ip_limit?('/'+l.ip_limit):' (∞)'}</span>
+        <span class="cfg-sub-tag" title="محدودیت سرعت"><i class="ti ti-gauge"></i> ${l.speed_limit_supported===false?'پشتیبانی نمی‌شود':(l.speed_limit_bytes?((l.speed_limit_bytes*8/1024/1024).toFixed(1)+' Mbps'):'نامشخص')}</span>
         ${l.sub_id&&allSubsList.find(s=>s.sub_id===l.sub_id)?`<span class="cfg-sub-tag"><i class="ti ti-folder"></i> ${esc(allSubsList.find(s=>s.sub_id===l.sub_id).name)}</span>`:''}
       </div>
       <div class="cfg-divider-v"></div>
