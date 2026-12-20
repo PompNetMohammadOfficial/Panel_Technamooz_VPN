@@ -219,10 +219,24 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       line-height: 1.9;
       box-shadow: inset 0 1px rgba(255,255,255,.04), 0 8px 24px rgba(0,0,0,.14);
     }
-    .pn-login-welcome .ti-heart-filled {
+    .pn-login-welcome .ti-heart-filled,
+    .brand-title .ti-heart-filled {
       color: #ef233c;
       margin-inline-start: 4px;
-      filter: drop-shadow(0 0 7px rgba(239,35,60,.45));
+      filter: drop-shadow(0 0 7px rgba(239,35,60,.55));
+      transform-origin: center;
+      animation: pomp-heartbeat 1.15s ease-in-out infinite;
+    }
+    @keyframes pomp-heartbeat {
+      0%, 100% { transform: scale(1); }
+      12% { transform: scale(1.18); }
+      24% { transform: scale(.98); }
+      36% { transform: scale(1.14); }
+      52% { transform: scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .pn-login-welcome .ti-heart-filled,
+      .brand-title .ti-heart-filled { animation: none; }
     }
 
     .hint-box {
