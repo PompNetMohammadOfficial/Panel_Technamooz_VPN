@@ -1047,6 +1047,7 @@ def _core_link_view(client: dict, meta: dict | None, request: Request, traffic: 
         "traffic_known": bool((traffic or {}).get("traffic_known", False)),
         "used_fmt": fmt_bytes(int((traffic or {}).get("used_bytes", 0) or 0)) if (traffic or {}).get("traffic_known") else "نامشخص",
         "ip_limit": int(client.get("limitIp", 0) or 0),
+        "connected_ips": None, "speed_limit_supported": False, "fingerprint": None,
         "email": client.get("email"), "sub_id": client.get("subId") or "",
         "subscription_url": sub, "sub_url": sub,
         "vless_link": sub, "clash_url": None, "singbox_url": None,
