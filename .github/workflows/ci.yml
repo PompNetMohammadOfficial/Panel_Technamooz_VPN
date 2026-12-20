@@ -27,3 +27,48 @@ jobs:
           ADMIN_USERNAME: ci-admin
           ADMIN_PASSWORD: ci-only-test-password
         run: python -m unittest discover -s tests -v
+
+      - name: Runtime smoke test (health and panel)
+        env:
+          DATA_DIR: ${{ runner.temp }}/pomp-net-runtime-data
+          SECRET_KEY: ci-runtime-only-secret-not-for-production
+          ADMIN_USERNAME: ci-admin
+          ADMIN_PASSWORD: ci-runtime-only-password
+          PORT: "8765"
+        run: |
+          set -euo pipefail
+          python -m uvicorn main:app --host 127.0.0.1 --port "$PORT" > "$RUNNER_TEMP/pomp-net-uvicorn.log" 2>&1 &
+          server_pid=$!
+          cleanup() {
+            kill "$server_pid" 2>/dev/null || true
+            wait "$server_pid" 2>/dev/null || true
+          }
+          trap cleanup EXIT
+          ready=0
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent "http://127.0.0.1:$PORT/health" > "$RUNNER_TEMP/pomp-net-health.json"; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" -ne 1 ]; then
+            cat "$RUNNER_TEMP/pomp-net-uvicorn.log"
+            exit 1
+          fi
+          python - <<'PY'
+          import json, os, urllib.request
+          base = f"http://127.0.0.1:{os.environ['PORT']}"
+          with urllib.request.urlopen(base + "/health", timeout=5) as response:
+              assert response.status == 200
+              health = json.load(response)
+          assert health.get("status") == "ok", health
+          assert health.get("app") == "POMP NET MOHAMMAD", health
+          with urllib.request.urlopen(base + "/", timeout=5) as response:
+              assert response.status == 200
+              page = response.read().decode("utf-8", "replace")
+          assert "POMP NET" in page, "Panel page did not return POMP NET branding"
+          print("Runtime health: HTTP 200")
+          print("Panel page: HTTP 200")
+          print("Brand identity: POMP NET MOHAMMAD")
+          PY
