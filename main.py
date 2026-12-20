@@ -871,6 +871,54 @@ async def health():
         "manager": "POMP NET",
     }
 
+@app.get("/ready")
+async def readiness():
+    """Deployment readiness: persistent storage and the configured live 3x-ui core."""
+    if not adapter_configured():
+        return JSONResponse(status_code=503, content={
+            "status": "not_ready", "app": APP_NAME,
+            "reason": "core_not_configured",
+        })
+    probe = DATA_DIR / f".pomp-net-ready-{secrets.token_hex(8)}"
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        with open(probe, "xb") as handle:
+            handle.write(b"ok")
+            handle.flush()
+            os.fsync(handle.fileno())
+        probe.unlink(missing_ok=True)
+    except OSError:
+        probe.unlink(missing_ok=True)
+        return JSONResponse(status_code=503, content={
+            "status": "not_ready", "app": APP_NAME,
+            "reason": "persistent_storage_not_writable",
+        })
+
+    client = None
+    try:
+        inbound_id = _core_inbound_id()
+        client = XUIClient.from_env()
+        inbounds = await client.list_inbounds()
+        if not any(int(item.get("id", 0) or 0) == inbound_id for item in inbounds):
+            return JSONResponse(status_code=503, content={
+                "status": "not_ready", "app": APP_NAME,
+                "reason": "configured_inbound_not_found",
+            })
+        return {
+            "status": "ready", "app": APP_NAME,
+            "core": "connected", "inbound_id": inbound_id,
+            "storage": "writable",
+        }
+    except Exception as exc:
+        logger.warning("Readiness check failed: %s", exc)
+        return JSONResponse(status_code=503, content={
+            "status": "not_ready", "app": APP_NAME,
+            "reason": "core_connection_failed",
+        })
+    finally:
+        if client is not None:
+            await client.close()
+
 
 @app.get("/api/system")
 async def system_info(_=Depends(require_auth)):
@@ -902,9 +950,11 @@ async def download_backup(_=Depends(require_auth)):
 @app.post("/api/restore")
 async def restore_backup(request: Request, _=Depends(require_auth)):
     body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="فرمت فایل بکاپ نامعتبر است")
     new_links = body.get("links", {})
     new_subs = body.get("subs", {})
-    if not isinstance(body, dict) or not isinstance(new_links, dict) or not isinstance(new_subs, dict):
+    if not isinstance(new_links, dict) or not isinstance(new_subs, dict):
         raise HTTPException(status_code=400, detail="فرمت فایل بکاپ نامعتبر است")
     if any(not isinstance(key, str) or not isinstance(value, dict) for key, value in new_links.items()):
         raise HTTPException(status_code=400, detail="ساختار سرویس‌های بکاپ نامعتبر است")
