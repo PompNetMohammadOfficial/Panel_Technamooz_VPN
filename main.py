@@ -1377,6 +1377,105 @@ async def core_public_sub_data(uuid_key: str, request: Request):
         await client.close()
 
 
+
+# Core-backed operational telemetry. Never substitute local relay counters for
+# the actual Xray/3x-ui online and traffic state.
+@app.get("/stats")
+async def core_get_stats(_=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        traffic = await _core_traffic_map(client, clients)
+        known = all(x.get("traffic_known") for x in traffic.values())
+        total_bytes = sum(int(x.get("used_bytes", 0) or 0) for x in traffic.values()) if known else None
+        try:
+            online = await client.online_clients()
+        except XUIError as exc:
+            raise HTTPException(status_code=502, detail="وضعیت اتصال‌های آنلاین از هسته دریافت نشد") from exc
+        online_emails = set(online)
+        active = sum(1 for row in clients if row.get("enable") and (not row.get("expiryTime") or int(row.get("expiryTime") or 0) > int(time.time() * 1000)))
+        async with SUBS_LOCK:
+            groups_count = len(SUBS)
+        return {
+            "uptime": uptime(),
+            "total_bytes": total_bytes,
+            "total_traffic_mb": round(total_bytes / (1024 * 1024), 2) if total_bytes is not None else None,
+            "traffic_known": known,
+            "total_requests": None,
+            "total_errors": stats["total_errors"],
+            "active_connections": sum(1 for row in clients if str(row.get("email") or "") in online_emails),
+            "total_links": len(clients), "links_count": len(clients),
+            "active_links": active, "subs_count": groups_count,
+            "hourly": {}, "hourly_traffic": {},
+            "recent_errors": list(error_logs)[-10:], "source": "core",
+        }
+    finally:
+        await client.close()
+
+
+@app.get("/api/connections")
+async def core_get_connections(_=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        online = set(await client.online_clients())
+        try:
+            last_seen = await client.last_online()
+        except XUIError:
+            last_seen = {}
+        rows = [row for row in clients if str(row.get("email") or "") in online]
+        items = []
+        for row in rows:
+            email = str(row.get("email") or "")
+            try:
+                ips = await client.client_ips(email)
+            except XUIError:
+                ips = []
+            stamp = int(last_seen.get(email, 0) or 0)
+            if stamp:
+                stamp = stamp / 1000 if stamp > 10**12 else stamp
+                connected_at = datetime.fromtimestamp(stamp, IRAN_TZ).isoformat()
+            else:
+                connected_at = None
+            items.append({
+                "conn_id": email, "uuid": str(row.get("id") or ""),
+                "label": str(LINKS.get(str(row.get("id") or ""), {}).get("label") or email),
+                "ip": ips[-1] if ips else "نامشخص",
+                "ips": ips, "transport": str(inbound.get("protocol") or "unknown"),
+                "connected_at": connected_at, "bytes": None, "bytes_fmt": "نامشخص",
+                "source": "core",
+            })
+        return {"count": len(items), "connections": items, "source": "core"}
+    finally:
+        await client.close()
+
+
+@app.get("/api/system")
+async def core_system_info(_=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        traffic = await _core_traffic_map(client, clients)
+        known = all(x.get("traffic_known") for x in traffic.values())
+        total = sum(int(x.get("used_bytes", 0) or 0) for x in traffic.values()) if known else None
+        online = set(await client.online_clients())
+        try:
+            import psutil
+            cpu = psutil.cpu_percent()
+            ram = psutil.virtual_memory().percent
+        except Exception:
+            cpu = None
+            ram = None
+        return {
+            "app_name": APP_NAME, "app_version": APP_VERSION, "status": "stable",
+            "team": "POMP NET MOHAMMAD", "manager": "POMP NET", "uptime": uptime(),
+            "total_traffic": fmt_bytes(total) if total is not None else "نامشخص",
+            "traffic_known": known, "total_requests": None,
+            "active_connections": sum(1 for row in clients if str(row.get("email") or "") in online),
+            "total_links": len(clients), "total_subs": len(SUBS),
+            "cpu": cpu, "ram": ram, "source": "core",
+        }
+    finally:
+        await client.close()
+
+
 # ── Subscriptions ─────────────────────────────────────────────────────────────
 @app.get("/sub/{uuid}")
 @app.get("/sub/{uuid}/clash")
