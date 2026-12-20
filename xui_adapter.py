@@ -151,6 +151,8 @@ class XUIClient:
         await self._ensure_login()
         payload = await self._json_request("POST", "panel/api/inbounds/onlines")
         items = payload.get("obj")
+        if items is None:
+            return []
         if not isinstance(items, list):
             raise XUIError("3x-ui returned an invalid online-client list")
         return [str(x) for x in items if isinstance(x, str) and x]
@@ -160,6 +162,8 @@ class XUIClient:
         await self._ensure_login()
         payload = await self._json_request("POST", "panel/api/inbounds/lastOnline")
         items = payload.get("obj")
+        if items is None:
+            return {}
         if not isinstance(items, dict):
             raise XUIError("3x-ui returned an invalid last-online map")
         result = {}
@@ -171,16 +175,9 @@ class XUIClient:
         return result
 
     async def client_ips(self, email: str) -> list[str]:
-        """Return the IP history reported by the core, when available."""
+        """Return no fabricated IP history: the pinned v2.9.4 API has no per-client IP-history endpoint."""
         if not email:
             raise ValueError("email is required")
-        await self._ensure_login()
-        payload = await self._json_request(
-            "POST", f"panel/api/inbounds/clientIps/{quote(email, safe='')}"
-        )
-        items = payload.get("obj")
-        if isinstance(items, list):
-            return [str(x) for x in items if x]
         return []
 
     async def update_client(self, inbound_id: int, client: dict[str, Any]) -> None:
