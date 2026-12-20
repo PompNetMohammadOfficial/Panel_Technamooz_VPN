@@ -65,8 +65,8 @@ def _load_or_create_secret() -> str:
         SECRET_FILE.write_text(new_secret, encoding="utf-8")
         return new_secret
     except Exception as e:
-        logger.warning(f"Could not persist SECRET_KEY: {e}")
-        return secrets.token_urlsafe(32)
+        logger.exception("Persistent SECRET_KEY could not be loaded or created; refusing startup")
+        raise RuntimeError("Persistent SECRET_KEY is unavailable; refusing to start with an ephemeral key") from e
 
 
 CONFIG = {
@@ -125,6 +125,15 @@ async def load_state():
         SUBS.clear()
         SUBS.update(loaded_subs)
         BOT_SETTINGS.update(loaded_telegram)
+        # Keep the Telegram token outside JSON state and backups, in a private
+        # file on the persistent volume. Environment configuration takes
+        # precedence when present.
+        token_file = DATA_DIR / "telegram_bot.token"
+        stored_token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+        if token_file.exists():
+            stored_token = token_file.read_text(encoding="utf-8").strip() or stored_token
+        BOT_SETTINGS["token"] = stored_token
+        BOT_SETTINGS["enabled"] = bool(stored_token)
         if "password_hash" in data:
             AUTH["password_hash"] = data["password_hash"]
         if data.get("username"):
@@ -555,6 +564,9 @@ def client_ip(request: Request) -> str:
 
 
 async def ensure_default_link():
+    # Core-backed mode must never seed a pretend/local-only customer profile.
+    if adapter_configured():
+        return
     if not LINKS:
         uid = generate_uuid()
         LINKS[uid] = {
@@ -1850,6 +1862,22 @@ async def telegram_settings(request: Request, _=Depends(require_auth)):
     body = await request.json()
     token = str(body.get("token", "")).strip()
     admin_ids = str(body.get("admin_ids", "")).strip()
+    token_file = DATA_DIR / "telegram_bot.token"
+    token_tmp = token_file.with_suffix(".tmp")
+    try:
+        DATA_DIR.mkdir(parents=True, exist_ok=True)
+        if token:
+            with open(token_tmp, "w", encoding="utf-8") as handle:
+                handle.write(token)
+                handle.flush()
+                os.fsync(handle.fileno())
+            os.chmod(token_tmp, 0o600)
+            os.replace(token_tmp, token_file)
+        else:
+            token_file.unlink(missing_ok=True)
+    except OSError as exc:
+        token_tmp.unlink(missing_ok=True)
+        raise HTTPException(status_code=500, detail="ذخیره امن توکن ربات ناموفق بود") from exc
     BOT_SETTINGS["token"] = token
     BOT_SETTINGS["admin_ids"] = admin_ids
     BOT_SETTINGS["enabled"] = bool(token)
