@@ -2231,7 +2231,7 @@ async function fetchStats(){
     const r=await authF('/stats'),d=await r.json();
     document.getElementById('m-conns').textContent=d.active_connections;
     document.getElementById('conns-nb').textContent=d.active_connections;
-    document.getElementById('m-traffic').innerHTML=d.total_traffic_mb.toFixed(1)+'<span class="m-unit">MB</span>';
+    document.getElementById('m-traffic').innerHTML=d.traffic_known?Number(d.total_traffic_mb).toFixed(1)+'<span class="m-unit">MB</span>':'نامشخص';
     document.getElementById('m-alinks').textContent=d.active_links??'—';
     document.getElementById('m-lsub').textContent='از '+d.links_count+' کانفیگ';
     document.getElementById('m-subs').textContent=d.subs_count??'—';
@@ -2240,11 +2240,11 @@ async function fetchStats(){
     document.getElementById('uptime-badge').textContent='Railway · '+d.uptime;
     document.getElementById('last-upd').textContent='آخرین بروزرسانی: '+new Date().toLocaleTimeString('fa-IR');
     document.getElementById('conns-live').innerHTML='<span class="dot dg pulse"></span> '+d.active_connections+' اتصال';
-    document.getElementById('t-traffic').innerHTML=d.total_traffic_mb.toFixed(1)+'<span class="m-unit">MB</span>';
-    const delta=d.total_traffic_mb-prevTraf,pct=Math.min(100,Math.round((delta/50)*100));
+    document.getElementById('t-traffic').innerHTML=d.traffic_known?Number(d.total_traffic_mb).toFixed(1)+'<span class="m-unit">MB</span>':'نامشخص';
+    const delta=d.traffic_known?Number(d.total_traffic_mb)-prevTraf:0,pct=Math.min(100,Math.round((delta/50)*100));
     document.getElementById('bw-pct').textContent=pct+'%';
     document.getElementById('bw-bar').style.width=pct+'%';
-    prevTraf=d.total_traffic_mb;
+    if(d.traffic_known)prevTraf=Number(d.total_traffic_mb);
     if(d.hourly){
       const labels=Object.keys(d.hourly).sort(),vals=labels.map(k=>+(d.hourly[k]/1024**2).toFixed(2));
       [ch1,ch3].forEach(c=>{if(!c)return;c.data.labels=labels;c.data.datasets[0].data=vals;c.update()});
@@ -2296,7 +2296,7 @@ async function loadLinks(){
     const subMap=Object.fromEntries(subs.map(s=>[s.sub_id,s.name]));
     grid.innerHTML=links.map(l=>{
   const lim=l.limit_bytes===0?'∞':fmtB(l.limit_bytes);
-  const pct=l.limit_bytes===0?0:Math.min(100,l.used_bytes/l.limit_bytes*100);
+  const pct=(!l.traffic_known||l.limit_bytes===0)?0:Math.min(100,l.used_bytes/l.limit_bytes*100);
   const bc=pct>90?'var(--red)':pct>70?'var(--amber)':'var(--accent)';
   const allowed=l.active&&!l.expired;
   const cardCls=!l.active?'is-off':(l.expired?'is-exp':'');
@@ -2313,7 +2313,7 @@ async function loadLinks(){
       <div class="cfg-divider-v"></div>
       <div class="cfg-usage-col">
         <div class="ubar"><div class="ubar-f" style="width:${pct}%;background:${bc}"></div></div>
-        <div class="utxt"><span>${fmtB(l.used_bytes)}</span><span>از ${lim}</span></div>
+        <div class="utxt"><span>${l.traffic_known?fmtB(l.used_bytes):'نامشخص'}</span><span>از ${lim}</span></div>
       </div>
       <div class="cfg-divider-v"></div>
       <div class="cfg-exp-col">${expChip(l.expires_at,l.expired)}</div>
@@ -2609,17 +2609,19 @@ async function loadConns(){
       return;
     }
     ce.style.display='none';
+    const trafficKnown=conns.every(c=>c.bytes_fmt&&c.bytes_fmt!=='نامشخص');
     const totalBytes=conns.reduce((s,c)=>s+parseBytesFmt(c.bytes_fmt),0);
-    document.getElementById('ch-traffic').textContent=fmtB(totalBytes);
-    const uniqIps=new Set(conns.map(c=>c.ip)).size;
+    document.getElementById('ch-traffic').textContent=trafficKnown?fmtB(totalBytes):'نامشخص';
+    const uniqIps=new Set(conns.map(c=>c.ip).filter(ip=>ip&&ip!=='نامشخص')).size;
     document.getElementById('ch-uniq').textContent=toFa(uniqIps);
     const durs=conns.map(c=>c.connected_at?Math.max(0,Math.floor((Date.now()-new Date(c.connected_at).getTime())/1000)):0);
+    const hasDur=conns.every(c=>!!c.connected_at);
     const avgSec=durs.length?Math.floor(durs.reduce((a,b)=>a+b,0)/durs.length):0;
-    document.getElementById('ch-avgdur').textContent=avgSec<60?avgSec+' ث':avgSec<3600?Math.floor(avgSec/60)+' د':Math.floor(avgSec/3600)+' س';
+    document.getElementById('ch-avgdur').textContent=!hasDur?'نامشخص':avgSec<60?avgSec+' ث':avgSec<3600?Math.floor(avgSec/60)+' د':Math.floor(avgSec/3600)+' س';
     const maxDur=Math.max(...durs,1);
     grid.innerHTML=conns.map(c=>{
       const secs=c.connected_at?Math.max(0,Math.floor((Date.now()-new Date(c.connected_at).getTime())/1000)):0;
-      const dur=secs<60?secs+' ثانیه':secs<3600?Math.floor(secs/60)+' دقیقه':Math.floor(secs/3600)+' ساعت';
+      const dur=!c.connected_at?'نامشخص':secs<60?secs+' ثانیه':secs<3600?Math.floor(secs/60)+' دقیقه':Math.floor(secs/3600)+' ساعت';
       const durPct=Math.min(100,Math.round((secs/maxDur)*100));
       const protoVal=c.transport==='vless-ws'?'vless-ws':(c.transport||'').replace('xhttp-','xhttp-');
       return `<div class="conn-card-v2">
