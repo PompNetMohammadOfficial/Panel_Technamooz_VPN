@@ -2331,8 +2331,6 @@ async function loadLinks(){
         <button class="tog${allowed?' on':''}" onclick="toggleActive('${l.uuid}',${!l.active})" title="فعال/غیرفعال"></button>
         <button class="btn btn-sm btn-g btn-icon" onclick="navigator.clipboard.writeText('${esc(l.vless_link)}').then(()=>toast('لینک کپی شد','ok'))" title="کپی لینک"><i class="ti ti-copy"></i></button>
         <button class="btn btn-sm btn-g btn-icon" onclick="navigator.clipboard.writeText('${esc(l.sub_url)}').then(()=>toast('Sub کپی شد','ok'))" title="Sub URL"><i class="ti ti-rss"></i></button>
-        <button class="btn btn-sm btn-g btn-icon" onclick="navigator.clipboard.writeText('${esc(l.clash_url)}').then(()=>toast(currentLang==='fa'?'لینک Clash کپی شد':'Clash URL copied','ok'))" title="Clash Meta"><i class="ti ti-layers-intersect"></i></button>
-        <button class="btn btn-sm btn-g btn-icon" onclick="navigator.clipboard.writeText('${esc(l.singbox_url)}').then(()=>toast(currentLang==='fa'?'لینک Sing-box کپی شد':'Sing-box URL copied','ok'))" title="Sing-box"><i class="ti ti-box"></i></button>
         <button class="btn btn-sm btn-g btn-icon" onclick="showQR('${esc(l.vless_link)}','${esc(l.clash_url)}','${esc(l.singbox_url)}','${esc(l.label)}')" title="QR"><i class="ti ti-qrcode"></i></button>
         <button class="btn btn-sm btn-p btn-icon" onclick="renewLink('${l.uuid}')" title="تمدید ۳۰ روزه / Renew 30D"><i class="ti ti-calendar-plus"></i></button>
         <button class="btn btn-sm btn-amb btn-icon" onclick="resetLink('${l.uuid}')" title="ریست مصرف / Reset Usage"><i class="ti ti-refresh-alert"></i></button>
