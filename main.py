@@ -861,29 +861,8 @@ async def health():
 
 @app.get("/api/system")
 async def system_info(_=Depends(require_auth)):
-    try:
-        import psutil
-        cpu = psutil.cpu_percent()
-        ram = psutil.virtual_memory().percent
-    except Exception:
-        cpu = 0.0
-        ram = 0.0
-
-    return {
-        "app_name": APP_NAME,
-        "app_version": APP_VERSION,
-        "status": "stable",
-        "team": "POMP NET MOHAMMAD",
-        "manager": "POMP NET",
-        "uptime": uptime(),
-        "total_traffic": fmt_bytes(stats["total_bytes"]),
-        "total_requests": stats["total_requests"],
-        "active_connections": len(connections),
-        "total_links": len(LINKS),
-        "total_subs": len(SUBS),
-        "cpu": cpu,
-        "ram": ram,
-    }
+    # The dashboard system card must use live core telemetry, never local Jinx counters.
+    return await core_system_info(_)
 
 
 # ── Backup / Restore ──────────────────────────────────────────────────────────
