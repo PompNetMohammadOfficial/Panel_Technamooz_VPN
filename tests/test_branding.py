@@ -21,7 +21,7 @@ class BrandingTests(unittest.TestCase):
 
     def test_generated_remarks_use_pompnet_heart_brand(self):
         name = config_display_name({"label": "Customer", "plan": "vip"})
-        self.assertIn("POMP NET MOHAMMAD ❤️ • VIP", name)
+        self.assertIn("❤️ POMP NET MOHAMMAD • VIP", name)
 
 
 class LockedMenuTests(unittest.TestCase):
