@@ -234,9 +234,16 @@ def verify_password(pw: str, stored: str) -> bool:
     return hmac.compare_digest(legacy, stored)
 
 
+ADMIN_USERNAME = os.environ.get("ADMIN_USERNAME", "").strip()
+ADMIN_PASSWORD = os.environ.get("ADMIN_PASSWORD", "")
+if not ADMIN_USERNAME or not ADMIN_PASSWORD:
+    raise RuntimeError(
+        "ADMIN_USERNAME and ADMIN_PASSWORD must be configured; refusing to start with default credentials"
+    )
+
 AUTH = {
-    "username": os.environ.get("ADMIN_USERNAME", "Amirparsa"),
-    "password_hash": hash_password(os.environ.get("ADMIN_PASSWORD", "Technamooz")),
+    "username": ADMIN_USERNAME,
+    "password_hash": hash_password(ADMIN_PASSWORD),
 }
 
 LOGIN_CAPTCHAS: dict[str, tuple[str, float]] = {}
