@@ -25,6 +25,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import uvicorn
+from xui_adapter import XUIClient, XUIError, adapter_configured, subscription_url
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -1324,6 +1325,149 @@ async def renew_link_helper(uid: str, days: float = 30, reset_usage: bool = Fals
     await save_state()
     log_activity("renew", f"کانفیگ «{link.get('label', uid[:8])}» برای {int(days)} روز تمدید شد", "ok")
     return link
+
+
+def _configured_xui_inbound_id() -> int:
+    raw = os.environ.get("XUI_INBOUND_ID", "").strip()
+    try:
+        inbound_id = int(raw)
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    if inbound_id <= 0:
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    return inbound_id
+
+
+@app.get("/api/core/status")
+async def core_status(_=Depends(require_auth)):
+    if not adapter_configured():
+        return JSONResponse(
+            status_code=503,
+            content={"connected": False, "core": "3x-ui", "detail": "integration_not_configured"},
+        )
+    client = XUIClient.from_env()
+    try:
+        inbounds = await client.list_inbounds()
+        return {
+            "connected": True,
+            "core": "3x-ui",
+            "inbound_count": len(inbounds),
+            "inbounds": [
+                {
+                    "id": item.get("id"),
+                    "remark": item.get("remark", ""),
+                    "enable": bool(item.get("enable", False)),
+                    "protocol": item.get("protocol", ""),
+                    "port": item.get("port"),
+                }
+                for item in inbounds
+            ],
+        }
+    except XUIError as exc:
+        logger.warning("3x-ui connectivity check failed: %s", exc)
+        raise HTTPException(status_code=502, detail="3x-ui API connection failed") from exc
+    finally:
+        await client.close()
+
+
+@app.get("/api/core/clients")
+async def core_clients(_=Depends(require_auth)):
+    inbound_id = _configured_xui_inbound_id()
+    if not adapter_configured():
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    client = XUIClient.from_env()
+    try:
+        inbounds = await client.list_inbounds()
+        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
+        if inbound is None:
+            raise HTTPException(status_code=404, detail="Configured 3x-ui inbound was not found")
+        try:
+            settings = json.loads(inbound.get("settings") or "{}")
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="3x-ui inbound settings are invalid") from exc
+        clients = settings.get("clients", []) if isinstance(settings, dict) else []
+        if not isinstance(clients, list):
+            raise HTTPException(status_code=502, detail="3x-ui client list is invalid")
+        return {
+            "inbound_id": inbound_id,
+            "clients": [
+                {
+                    "id": item.get("id"),
+                    "email": item.get("email"),
+                    "enable": bool(item.get("enable", False)),
+                    "expiryTime": item.get("expiryTime", 0),
+                    "totalGB": item.get("totalGB", 0),
+                    "limitIp": item.get("limitIp", 0),
+                    "subId": item.get("subId", ""),
+                    "subscription_url": subscription_url(str(item.get("subId") or "")),
+                }
+                for item in clients if isinstance(item, dict)
+            ],
+        }
+    except XUIError as exc:
+        logger.warning("3x-ui client listing failed: %s", exc)
+        raise HTTPException(status_code=502, detail="3x-ui API request failed") from exc
+    finally:
+        await client.close()
+
+
+@app.post("/api/core/clients")
+async def core_create_client(request: Request, _=Depends(require_auth)):
+    if not adapter_configured():
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    body = await request.json()
+    inbound_id = _configured_xui_inbound_id()
+    label = str(body.get("label") or "POMP NET Client").strip()[:64]
+    if not label:
+        raise HTTPException(status_code=422, detail="Client label is required")
+    uid = generate_uuid()
+    email = f"pomp-{uid[:8]}"
+    total_gb = max(0, int(body.get("total_gb", 0) or 0))
+    expiry_days = max(0, int(body.get("expiry_days", 0) or 0))
+    expiry_ms = int((time.time() + expiry_days * 86400) * 1000) if expiry_days else 0
+    client = XUIClient.from_env()
+    try:
+        sub_id = secrets.token_urlsafe(9)
+        sub_url = subscription_url(sub_id)
+        if not sub_url:
+            raise HTTPException(
+                status_code=503,
+                detail="XUI_SUB_URL_TEMPLATE must be configured before creating clients",
+            )
+        await client.add_client(
+            inbound_id,
+            client_uuid=uid,
+            email=email,
+            total_gb=total_gb,
+            expiry_time_ms=expiry_ms,
+            limit_ip=max(0, int(body.get("limit_ip", 0) or 0)),
+            flow=str(body.get("flow") or ""),
+            sub_id=sub_id,
+        )
+        log_activity("create", f"3x-ui client «{label}» created", "ok")
+        return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id, "uuid": uid, "email": email, "sub_id": sub_id, "subscription_url": sub_url}
+    except (XUIError, ValueError) as exc:
+        logger.warning("3x-ui client creation failed: %s", exc)
+        raise HTTPException(status_code=502, detail="3x-ui did not confirm client creation") from exc
+    finally:
+        await client.close()
+
+
+@app.delete("/api/core/clients/{client_uuid}")
+async def core_delete_client(client_uuid: str, _=Depends(require_auth)):
+    if not adapter_configured():
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    inbound_id = _configured_xui_inbound_id()
+    client = XUIClient.from_env()
+    try:
+        await client.delete_client(inbound_id, client_uuid)
+        log_activity("delete", f"3x-ui client {client_uuid[:8]} deleted", "info")
+        return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id}
+    except (XUIError, ValueError) as exc:
+        logger.warning("3x-ui client deletion failed: %s", exc)
+        raise HTTPException(status_code=502, detail="3x-ui did not confirm client deletion") from exc
+    finally:
+        await client.close()
 
 
 @app.post("/api/links")

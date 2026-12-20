@@ -448,8 +448,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
           <img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD">
         </div>
         <h1 class="brand-title">
-          <span>POMP NET MOHAMMAD</span>
-          
+          <span>POMP NET MOHAMMAD</span><i class="ti ti-heart-filled" style="color:#ef233c" aria-label="red heart"></i>
         </h1>
         <div class="version-tag">POMP NET MOHAMMAD</div>
         <p class="brand-desc" id="i18n-sub">Enterprise VPN Config Generator & Traffic Controller</p>
@@ -506,26 +505,26 @@ LOGIN_HTML = r"""<!DOCTYPE html>
           Developed by <strong>POMP NET MOHAMMAD</strong>
         </div>
         <div class="social-links">
-          <a href="#" aria-disabled="true" class="social-link" title="YouTube"><i class="ti ti-brand-youtube"></i></a>
-          <a href="#" aria-disabled="true" class="social-link" title="Telegram Channel"><i class="ti ti-brand-telegram"></i></a>
-          <a href="#" aria-disabled="true" class="social-link" title="Instagram"><i class="ti ti-brand-instagram"></i></a>
-          <a href="#" aria-disabled="true" class="social-link" title="Twitter / X"><i class="ti ti-brand-x"></i></a>
-          <a href="#" aria-disabled="true" class="social-link" title="GitHub"><i class="ti ti-brand-github"></i></a>
-          <a href="#" aria-disabled="true" class="social-link" title="Official Website"><i class="ti ti-world"></i></a>
+          <a href="https://youtube.com/@pompnetmohammad_m" class="social-link" title="POMP NET MOHAMMAD YouTube" target="_blank" rel="noopener"><i class="ti ti-brand-youtube"></i></a>
+          <a href="https://t.me/pompnet" class="social-link" title="POMP NET MOHAMMAD Telegram" target="_blank" rel="noopener"><i class="ti ti-brand-telegram"></i></a>
+          <a href="https://instagram.com/mohammad_panel_pomp_net" class="social-link" title="POMP NET MOHAMMAD Instagram" target="_blank" rel="noopener"><i class="ti ti-brand-instagram"></i></a>
+          
+          <a href="https://github.com/PompNetMohammadOfficial" class="social-link" title="POMP NET MOHAMMAD GitHub" target="_blank" rel="noopener"><i class="ti ti-brand-github"></i></a>
+          <a href="https://pompnet.paroond.ir/" class="social-link" title="POMP NET MOHAMMAD Website" target="_blank" rel="noopener"><i class="ti ti-world"></i></a>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    let currentLang = localStorage.getItem('technamooz_lang') || 'en';
-    let currentTheme = localStorage.getItem('technamooz_theme') || 'dark';
+    let currentLang = localStorage.getItem('pompnet_lang') || 'en';
+    let currentTheme = localStorage.getItem('pompnet_theme') || 'dark';
 
     const translations = {
       en: {
         title: "POMP NET MOHAMMAD · Sign In",
         sub: "Enterprise VPN Config Generator & Traffic Controller",
-        hint: "Initial Defaults:",
+        
         userLabel: "Username",
         passLabel: "Password",
         captchaLabel: "Security Code",
@@ -537,7 +536,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       fa: {
         title: "POMP NET MOHAMMAD · ورود به پنل",
         sub: "پنل حرفه‌ای ساخت و مدیریت کانفیگ‌های امن و پرسرعت",
-        hint: "مشخصات پیش‌فرض ورود:",
+        
         userLabel: "نام کاربری مدیر",
         passLabel: "رمز عبور",
         captchaLabel: "کد امنیتی (کپچا)",
@@ -551,7 +550,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
     function applyTheme(theme) {
       currentTheme = theme;
       document.documentElement.setAttribute('data-theme', theme);
-      localStorage.setItem('technamooz_theme', theme);
+      localStorage.setItem('pompnet_theme', theme);
     }
 
     function toggleTheme() {
@@ -560,14 +559,14 @@ LOGIN_HTML = r"""<!DOCTYPE html>
 
     function applyLanguage(lang) {
       currentLang = lang;
-      localStorage.setItem('technamooz_lang', lang);
+      localStorage.setItem('pompnet_lang', lang);
       document.documentElement.lang = lang;
       document.documentElement.dir = (lang === 'fa') ? 'rtl' : 'ltr';
 
       const t = translations[lang];
       document.title = t.title;
       document.getElementById('i18n-sub').textContent = t.sub;
-      document.getElementById('i18n-hint').textContent = t.hint;
+      
       document.getElementById('i18n-user-label').textContent = t.userLabel;
       document.getElementById('i18n-pass-label').textContent = t.passLabel;
       document.getElementById('i18n-captcha-label').textContent = t.captchaLabel;
@@ -1293,7 +1292,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   vertical-align: middle;
   margin-left: 4px;
 }
-.technamooz-social-card {
+.pompnet-social-card {
   background: var(--card);
   border: 1px solid var(--card-b);
   border-radius: 16px;
@@ -1304,7 +1303,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   box-shadow: 0 8px 30px rgba(0,0,0,0.25);
   transition: border-color 0.25s;
 }
-.technamooz-social-card:hover { border-color: var(--accent); }
+.pompnet-social-card:hover { border-color: var(--accent); }
 .tsc-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 14px; }
 .tsc-left { display: flex; align-items: center; gap: 12px; }
 .tsc-logo { width: 42px; height: 42px; border-radius: 12px; overflow: hidden; border: 1px solid var(--card-bh); box-shadow: 0 0 16px var(--accent-d); }
@@ -1316,6 +1315,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
 .tsc-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--card-b); border-radius: 10px; color: var(--t2); font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.2s ease; }
 .tsc-item:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 14px var(--accent-d); }
 .tsc-item i { font-size: 16px; }
+
+/* POMP NET MOHAMMAD welcome banner */
+.pn-welcome{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:18px 20px;border:1px solid rgba(91,150,255,.28);border-radius:18px;background:linear-gradient(112deg,rgba(28,78,145,.24),rgba(92,45,150,.19) 58%,rgba(9,12,22,.72));box-shadow:0 10px 32px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.05)}
+.pn-welcome:after{content:"";position:absolute;inset:auto -35px -75px auto;width:190px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(116,76,255,.24),transparent 70%);pointer-events:none}
+.pn-welcome-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;color:#dbeafe;background:linear-gradient(145deg,rgba(59,130,246,.3),rgba(124,58,237,.25));border:1px solid rgba(147,170,255,.28);font-size:21px}
+.pn-welcome-copy{min-width:0;position:relative;z-index:1}
+.pn-welcome-title{font-size:15px;line-height:1.9;font-weight:900;color:var(--t1);letter-spacing:-.02em}
+.pn-welcome-sub{font-size:11px;line-height:1.8;color:var(--t2);margin-top:2px}
+@media(max-width:520px){.pn-welcome{padding:14px;gap:11px}.pn-welcome-title{font-size:13px}.pn-welcome-sub{font-size:10px}}
 </style>
 </head>
 <body>
@@ -1427,7 +1435,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
 <div class="mob-top">
   <div class="ml">
     <div class="mob-logo"><img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD"></div>
-    <span class="mob-title">POMP NET</span>
+    <span class="mob-title">POMP NET <i class="ti ti-heart-filled" style="color:#ef233c"></i></span>
   </div>
   <div class="mob-right">
     <button class="theme-mob" id="theme-mob-btn" onclick="toggleTheme()"><i class="ti ti-sun" id="theme-mob-icon"></i></button>
@@ -1439,7 +1447,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   <button class="sb-close" id="close-sb"><i class="ti ti-x"></i></button>
   <div class="logo">
     <div class="logo-img"><img src="/assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD"></div>
-    <div><div class="logo-name">POMP NET MOHAMMAD</div><div class="logo-sub">POMP NET MOHAMMAD </div></div>
+    <div><div class="logo-name">POMP NET MOHAMMAD <i class="ti ti-heart-filled" style="color:#ef233c"></i></div><div class="logo-sub">POMP NET MOHAMMAD </div></div>
   </div>
   <div class="nav-wrap">
     <div class="nav-sec">پنل</div>
@@ -1448,6 +1456,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
     <div class="nav-it" data-pg="subgroups"><i class="ti ti-folders"></i> گروه‌های ساب <span class="nav-badge" id="subs-nb">0</span></div>
     <div class="nav-it" data-pg="subscriptions"><i class="ti ti-rss"></i> سابسکریپشن</div>
     <div class="nav-it" data-pg="traffic"><i class="ti ti-chart-area"></i> ترافیک</div>
+    <div class="nav-it" data-pg="core"><i class="ti ti-server-cog"></i> هستهٔ اصلی POMP NET</div>
     <div class="nav-it" data-pg="connections"><i class="ti ti-plug-connected"></i> اتصالات <span class="nav-badge" id="conns-nb">0</span></div>
     <div class="nav-sec">سیستم</div>
     <div class="nav-it" data-pg="security"><i class="ti ti-shield-lock"></i> امنیت</div>
@@ -1475,6 +1484,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       <span class="badge bg-green"><span class="dot dg pulse"></span> فعال</span>
       <span class="badge bg-blue" id="uptime-badge">—</span>
       <button class="btn btn-p btn-sm" onclick="refreshAll()"><i class="ti ti-refresh"></i> رفرش</button>
+    </div>
+  </div>
+  <div class="pn-welcome" role="status" aria-label="خوش‌آمدگویی POMP NET MOHAMMAD">
+    <div class="pn-welcome-icon"><i class="ti ti-sparkles"></i></div>
+    <div class="pn-welcome-copy">
+      <div class="pn-welcome-title">سلام، به پنل POMP NET MOHAMMAD خوش آمدید</div>
+      <div class="pn-welcome-sub">اینجا مرکز مدیریت سرویس‌های شماست؛ با تجربه‌ای اختصاصی، سریع و هوشمند.</div>
     </div>
   </div>
   <div class="metrics">
@@ -1505,7 +1521,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       <div class="card-title"><i class="ti ti-activity"></i> وضعیت سرویس</div>
       <div class="sr"><span class="sr-k"><i class="ti ti-shield-check"></i> UUID Auth</span><span class="sr-v" style="color:var(--green-t)">● فعال · سخت‌گیرانه</span></div>
       <div class="sr"><span class="sr-k"><i class="ti ti-circle-check"></i> VLESS / WS Tunnel</span><span class="sr-v" style="color:var(--green-t)">● فعال</span></div>
-      <div class="sr"><span class="sr-k"><i class="ti ti-bolt"></i> Siz10a XHTTP Ultra</span><span class="sr-v" style="color:var(--green-t)">● فعال · 3 mode</span></div>
+      <div class="sr"><span class="sr-k"><i class="ti ti-bolt"></i> XHTTP Transport</span><span class="sr-v" style="color:var(--green-t)">● فعال · 3 mode</span></div>
       <div class="sr"><span class="sr-k"><i class="ti ti-folders"></i> Sub Groups</span><span class="sr-v" style="color:var(--green-t)">● فعال v9</span></div>
       <div class="sr"><span class="sr-k"><i class="ti ti-rss"></i> Subscription API</span><span class="sr-v" style="color:var(--green-t)">● فعال</span></div>
       <div class="sr"><span class="sr-k"><i class="ti ti-clock"></i> آپتایم</span><span class="sr-v" id="uptime-inline">—</span></div>
@@ -1520,9 +1536,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
     </div>
   </div>
   <div class="dash-footer">
-    <span class="df-text">POMP NET MOHAMMAD</span>
+    <span class="df-text">POMP NET MOHAMMAD <i class="ti ti-heart-filled" style="color:#ef233c" aria-label="قلب قرمز"></i></span>
     <span class="df-text">قدرت ساخت، آزادی انتخاب، کنترل در دستان تو</span>
-    <a class="df-link" href="#_support" target="_blank"><i class="ti ti-headset"></i> پشتیبانی</a>
+    <a class="df-link" href="https://t.me/NovaTunneli" target="_blank" rel="noopener"><i class="ti ti-headset"></i> پشتیبانی</a>
   </div>
 </section>
 <section class="pg" id="pg-links">
@@ -1805,6 +1821,37 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
     <div class="conn-empty-v2-sub">به محض اتصال کلاینت‌ها، اینجا نمایش داده می‌شوند</div>
   </div>
 </section>
+<section class="pg" id="pg-core">
+  <div class="topbar"><div><div class="tb-title"><i class="ti ti-server-cog"></i> هستهٔ اصلی POMP NET MOHAMMAD</div><div class="tb-sub">مدیریت کاربران از طریق API واقعی 3x-ui و دیتابیس اصلی پنل</div></div><div class="tb-right"><span class="badge bg-blue" id="core-state">در حال بررسی</span><button class="btn btn-p btn-sm" onclick="loadCore()"><i class="ti ti-refresh"></i> بررسی اتصال</button></div></div>
+  <div class="card" style="margin-bottom:16px">
+    <div class="card-title"><i class="ti ti-heart-filled" style="color:#ef233c"></i> POMP NET MOHAMMAD · Core Link</div>
+    <div class="sr"><span class="sr-k">وضعیت API هسته</span><span class="sr-v" id="core-api-state">بررسی نشده</span></div>
+    <div class="sr"><span class="sr-k">Inbound انتخاب‌شده</span><span class="sr-v" id="core-inbound-count">—</span></div>
+    <div class="sr"><span class="sr-k">کاربران متصل به هسته</span><span class="sr-v" id="core-client-count">—</span></div>
+    <p class="tb-sub" id="core-detail" style="line-height:1.9;margin-top:12px">این بخش فقط پس از تنظیم امن XUI_BASE_URL، XUI_USERNAME، XUI_PASSWORD و XUI_INBOUND_ID فعال می‌شود. هیچ دادهٔ آزمایشی به‌جای اطلاعات واقعی نمایش داده نمی‌شود.</p>
+  </div>
+  <div class="create-panel" style="margin-bottom:16px">
+    <div class="cp-head"><div class="cp-head-icon"><i class="ti ti-user-plus"></i></div><div class="cp-head-text"><div class="cp-head-title">ساخت کاربر در هستهٔ اصلی</div><div class="cp-head-sub">ساخت از طریق API رسمی 3x-ui؛ بدون ساخت کاربر محلیِ جعلی</div></div></div>
+    <div class="cp-body">
+      <div class="cp-row">
+        <div class="cp-block"><div class="cp-block-label">نام نمایشی</div><input class="cp-input-full" id="core-label" placeholder="مثلاً مشتری POMP NET"></div>
+        <div class="cp-block"><div class="cp-block-label">حجم (GB، صفر = نامحدود)</div><input class="cp-input-full" id="core-quota" type="number" min="0" value="0"></div>
+      </div>
+      <div class="cp-row">
+        <div class="cp-block"><div class="cp-block-label">اعتبار (روز، صفر = نامحدود)</div><input class="cp-input-full" id="core-expiry" type="number" min="0" value="30"></div>
+        <div class="cp-block"><div class="cp-block-label">محدودیت IP (صفر = بدون محدودیت)</div><input class="cp-input-full" id="core-limit-ip" type="number" min="0" value="1"></div>
+      </div>
+      <button class="btn btn-p" onclick="createCoreClient()"><i class="ti ti-user-plus"></i> ساخت کاربر در 3x-ui</button>
+    </div>
+  </div>
+  <div class="card" id="core-created-card" style="display:none;margin-bottom:16px">
+    <div class="card-title"><i class="ti ti-circle-check" style="color:var(--green-t)"></i> لینک اشتراک ساخته‌شده در هستهٔ اصلی</div>
+    <div class="vl-code" id="core-created-url" style="word-break:break-all"></div>
+    <div class="vl-actions"><button class="btn btn-p" onclick="cpText('core-created-url')"><i class="ti ti-copy"></i> کپی لینک اشتراک</button><button class="btn btn-g" onclick="qrFor('core-created-url')"><i class="ti ti-qrcode"></i> نمایش QR</button></div>
+    <p class="tb-sub" style="margin-top:10px">این لینک از شناسهٔ اشتراک واقعی ساخته‌شده در 3x-ui دریافت شده است؛ برای اتصال، آن را در V2RayNG وارد کنید.</p>
+  </div>
+  <div class="card"><div class="card-title"><i class="ti ti-users"></i> کاربران واقعی Inbound</div><div class="table-wrap"><table class="tbl"><thead><tr><th>شناسه</th><th>کاربر</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="core-clients"><tr><td colspan="4">برای دریافت اطلاعات، اتصال هسته را بررسی کنید.</td></tr></tbody></table></div></div>
+</section>
 <section class="pg" id="pg-security">
   <div class="topbar"><div><div class="tb-title"><i class="ti ti-shield-lock"></i> امنیت</div></div></div>
   <div class="g2">
@@ -1860,12 +1907,12 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
         <div class="srv-hero-icon"><i class="ti ti-server-2"></i></div>
         <div class="srv-hero-text">
           <div class="srv-hero-domain" id="set-host">—</div>
-          <div class="srv-hero-sub"><span class="dot dg pulse"></span> آنلاین · Railway</div>
+          <div class="srv-hero-sub">وضعیت میزبانی از محیط اجرا بررسی می‌شود</div>
         </div>
       </div>
       <div class="srv-tiles">
         <div class="srv-tile"><div class="srv-tile-icon"><i class="ti ti-route"></i></div><div class="srv-tile-text"><div class="srv-tile-label">پورت پیش‌فرض</div><div class="srv-tile-val">443 (TLS) · قابل تغییر در هر کانفیگ</div></div></div>
-        <div class="srv-tile"><div class="srv-tile-icon"><i class="ti ti-versions"></i></div><div class="srv-tile-text"><div class="srv-tile-label">نسخه</div><div class="srv-tile-val">v1.0.0.0 stable</div></div></div>
+        <div class="srv-tile"><div class="srv-tile-icon"><i class="ti ti-versions"></i></div><div class="srv-tile-text"><div class="srv-tile-label">نسخه</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div></div>
         <div class="srv-tile"><div class="srv-tile-icon"><i class="ti ti-brand-fastapi"></i></div><div class="srv-tile-text"><div class="srv-tile-label">فریم‌ورک</div><div class="srv-tile-val">FastAPI + Uvicorn</div></div></div>
         <div class="srv-tile"><div class="srv-tile-icon"><i class="ti ti-cloud"></i></div><div class="srv-tile-text"><div class="srv-tile-label">پلتفرم</div><div class="srv-tile-val">Railway</div></div></div>
         <div class="srv-tile" style="grid-column:1/-1"><div class="srv-tile-icon"><i class="ti ti-device-floppy"></i></div><div class="srv-tile-text"><div class="srv-tile-label">ذخیره‌سازی و ابزارها</div><div class="srv-tile-val">POMP NET MOHAMMAD State · /data</div><div style="display:flex;gap:8px;margin-top:9px;flex-wrap:wrap"><button class="btn btn-o btn-sm" onclick="downloadBackup()"><i class="ti ti-download"></i> دانلود Backup</button><button class="btn btn-o btn-sm" onclick="exportActiveLinks()"><i class="ti ti-file-export"></i> Export لینک‌ها</button></div></div></div>
@@ -1929,44 +1976,40 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       </div>
     </div>
     <div class="srv-tiles">
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://t.me/NovaTunneli" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-telegram"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">تلگرام پشتیبانی</div><div class="srv-tile-val">لینک در تنظیمات ثبت نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">Support</div><div class="srv-tile-val">@NovaTunneli · POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://t.me/pompnet" target="_blank" rel="noopener" style="text-decoration:none">
+        <div class="srv-tile-icon"><i class="ti ti-broadcast"></i></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">کانال رسمی</div><div class="srv-tile-val">@pompnet</div></div>
+      </a>
+      <a class="srv-tile" href="https://t.me/pompnett" target="_blank" rel="noopener" style="text-decoration:none">
+        <div class="srv-tile-icon"><i class="ti ti-users"></i></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">گروه رسمی</div><div class="srv-tile-val">@pompnett</div></div>
+      </a>
+      <a class="srv-tile" href="https://instagram.com/mohammad_panel_pomp_net" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-instagram"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">اینستاگرام</div><div class="srv-tile-val">تنظیم نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">Instagram</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://youtube.com/@pompnetmohammad_m" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-youtube"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">یوتیوب</div><div class="srv-tile-val">تنظیم نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">YouTube</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
-        <div class="srv-tile-icon"><i class="ti ti-brand-x"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">شبکه اجتماعی</div><div class="srv-tile-val">تنظیم نشده</div></div>
-      </a>
-      <a class="srv-tile" href="https://github.com/amirparsa" target="_blank" style="text-decoration:none;cursor:pointer">
+      <a class="srv-tile" href="https://github.com/PompNetMohammadOfficial" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-brand-github"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">سازنده</div><div class="srv-tile-val">amirparsa</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">GitHub</div><div class="srv-tile-val">POMP NET MOHAMMAD</div></div>
       </a>
-      <a class="srv-tile" href="#" aria-disabled="true" style="text-decoration:none;cursor:default">
+      <a class="srv-tile" href="https://pompnet.paroond.ir/" target="_blank" rel="noopener" style="text-decoration:none">
         <div class="srv-tile-icon"><i class="ti ti-world-www"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">وب‌سایت رسمی</div><div class="srv-tile-val">تنظیم نشده</div></div>
-      </a>
-      <a class="srv-tile" href="#_support" target="_blank" style="text-decoration:none;cursor:pointer">
-        <div class="srv-tile-icon"><i class="ti ti-message-circle"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">پشتیبانی مستقیم</div><div class="srv-tile-val">لینک در تنظیمات ثبت نشده</div></div>
-      </a>
-      <a class="srv-tile" href="#" style="text-decoration:none;cursor:pointer">
-        <div class="srv-tile-icon"><i class="ti ti-mail"></i></div>
-        <div class="srv-tile-text"><div class="srv-tile-label">ایمیل پشتیبانی</div><div class="srv-tile-val">ثبت نشده</div></div>
+        <div class="srv-tile-text"><div class="srv-tile-label">وب‌سایت رسمی</div><div class="srv-tile-val">pompnet.paroond.ir</div></div>
       </a>
     </div>
   </div>
 </section>
 </main>
 <script>
-let isDark=localStorage.getItem('technamooz-theme')!=='light';
+let isDark=localStorage.getItem('pompnet-theme')!=='light';
 function applyTheme(dark){
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
   const icon=dark?'ti-sun':'ti-moon',label=dark?'تم روشن':'تم تاریک';
@@ -1974,7 +2017,7 @@ function applyTheme(dark){
   document.getElementById('theme-label').textContent=label;
   const mobI=document.getElementById('theme-mob-icon');if(mobI)mobI.className='ti '+icon;
 }
-function toggleTheme(){isDark=!isDark;localStorage.setItem('technamooz-theme',isDark?'dark':'light');applyTheme(isDark)}
+function toggleTheme(){isDark=!isDark;localStorage.setItem('pompnet-theme',isDark?'dark':'light');applyTheme(isDark)}
 applyTheme(isDark);
 function toast(msg,type=''){
   const t=document.getElementById('toast');
@@ -1998,12 +2041,12 @@ function protoBadge(p){
   const v=m[p]||m['vless-ws'];
   return `<span class="proto-chip ${v[1]}">${v[0]}</span>`;
 }
-let currentLang=localStorage.getItem('technamooz-lang')||'en';
+let currentLang=localStorage.getItem('pompnet-lang')||'en';
 const I18N={
-'داشبورد':'Dashboard','کانفیگ‌ها':'Configurations','گروه‌های ساب':'Subscription Groups','سابسکریپشن':'Subscriptions','ترافیک':'Traffic','اتصالات':'Connections','امنیت':'Security','لاگ فعالیت‌ها':'Activity Logs','خطاها':'Errors','تست WebSocket':'WebSocket Test','تنظیمات':'Settings','پشتیبانی':'Support','ربات تلگرام':'Telegram Bot','ورود به داشبورد':'Sign in to dashboard','ورود به پنل':'Panel Sign In','ساخت کانفیگ جدید':'Create New Configuration','گروه‌های ساب':'Subscription Groups','پشتیبانی POMP NET':'POMP NET MOHAMMAD Support','تنظیمات سیستم':'System Settings','تغییر رمز عبور':'Change Password','ذخیره تغییرات':'Save Changes','ذخیره رمز جدید':'Save New Password','انصراف':'Cancel','ذخیره':'Save','بستن':'Close','رفرش':'Refresh','کپی':'Copy','دانلود Backup':'Download Backup','Export لینک‌ها':'Export Links','پشتیبانی مستقیم':'Direct Support','وب‌سایت رسمی':'Official Website','تلگرام':'Telegram','اینستاگرام':'Instagram','یوتیوب':'YouTube','توییتر / X':'Twitter / X','سازنده':'Creator','فعال':'Active','نامحدود':'Unlimited','در حال بارگذاری...':'Loading...','پیش‌فرض اولیه · Initial defaults':'Initial defaults','نام کاربری':'Username','رمز عبور · Password':'Password','کد امنیتی · Security code':'Security code','کد / code':'Code','در حال ورود...':'Signing in...'
+'داشبورد':'Dashboard','کانفیگ‌ها':'Configurations','گروه‌های ساب':'Subscription Groups','سابسکریپشن':'Subscriptions','ترافیک':'Traffic','اتصالات':'Connections','امنیت':'Security','لاگ فعالیت‌ها':'Activity Logs','خطاها':'Errors','تست WebSocket':'WebSocket Test','تنظیمات':'Settings','پشتیبانی':'Support','ربات تلگرام':'Telegram Bot','ورود به داشبورد':'Sign in to dashboard','ورود به پنل':'Panel Sign In','ساخت کانفیگ جدید':'Create New Configuration','گروه‌های ساب':'Subscription Groups','پشتیبانی POMP NET':'POMP NET MOHAMMAD Support','تنظیمات سیستم':'System Settings','تغییر رمز عبور':'Change Password','ذخیره تغییرات':'Save Changes','ذخیره رمز جدید':'Save New Password','انصراف':'Cancel','ذخیره':'Save','بستن':'Close','رفرش':'Refresh','کپی':'Copy','دانلود Backup':'Download Backup','Export لینک‌ها':'Export Links','پشتیبانی مستقیم':'Direct Support','وب‌سایت رسمی':'Official Website','تلگرام':'Telegram','اینستاگرام':'Instagram','یوتیوب':'YouTube','توییتر / X':'Twitter / X','سازنده':'Creator','فعال':'Active','نامحدود':'Unlimited','در حال بارگذاری...':'Loading...','نام کاربری':'Username','رمز عبور · Password':'Password','کد امنیتی · Security code':'Security code','کد / code':'Code','در حال ورود...':'Signing in...'
 };
 function translatePage(lang){document.querySelectorAll('body *').forEach(el=>{if(el.children.length===0&&el.childNodes.length===1){const raw=el.textContent.trim();if(!el.dataset.i18nOriginal)el.dataset.i18nOriginal=raw;const original=el.dataset.i18nOriginal;el.textContent=lang==='en'?(I18N[original]||original):original;}})}
-function applyLanguage(lang){currentLang=lang;localStorage.setItem('technamooz-lang',lang);document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';const b=document.getElementById('lang-btn');if(b)b.textContent=lang==='fa'?'EN':'فا';translatePage(lang);}
+function applyLanguage(lang){currentLang=lang;localStorage.setItem('pompnet-lang',lang);document.documentElement.lang=lang;document.documentElement.dir=lang==='fa'?'rtl':'ltr';const b=document.getElementById('lang-btn');if(b)b.textContent=lang==='fa'?'EN':'فا';translatePage(lang);}
 function toggleLanguage(){applyLanguage(currentLang==='en'?'fa':'en');toast(currentLang==='en'?'English mode enabled':'حالت فارسی فعال شد');}
 applyLanguage(currentLang);
 
@@ -2030,6 +2073,56 @@ async function resetLink(uuid) {
   }
 }
 
+async function loadCore(){
+  const state=document.getElementById('core-state'), api=document.getElementById('core-api-state');
+  state.textContent='در حال بررسی'; api.textContent='در حال اتصال...';
+  try{
+    const r=await authF('/api/core/status'); const d=await r.json();
+    if(!r.ok) throw new Error(d.detail||d.detail||'اتصال هسته برقرار نشد');
+    state.textContent='متصل'; state.className='badge bg-green';
+    api.textContent='اتصال API تأیید شد';
+    document.getElementById('core-inbound-count').textContent=String(d.inbound_count);
+    document.getElementById('core-detail').textContent='اتصال احراز هویت‌شده به هستهٔ 3x-ui برقرار است.';
+    const cr=await authF('/api/core/clients'); const cd=await cr.json();
+    if(!cr.ok) throw new Error(cd.detail||'دریافت کاربران ناموفق بود');
+    const rows=cd.clients||[];
+    document.getElementById('core-client-count').textContent=String(rows.length);
+    document.getElementById('core-clients').innerHTML=rows.length?rows.map(c=>'<tr><td><code>'+esc((c.id||'').slice(0,12))+'</code></td><td>'+esc(c.email||'—')+'</td><td>'+(c.enable?'فعال':'غیرفعال')+'</td><td>'+(c.subscription_url?'<a class="btn btn-o btn-sm" href="'+esc(c.subscription_url)+'" target="_blank" rel="noopener">اشتراک</a> ':'')+'<button class="btn btn-d btn-sm" onclick="deleteCoreClient(\''+esc(c.id||'')+'\')">حذف از هسته</button></td></tr>').join(''):'<tr><td colspan="4">کاربری در Inbound انتخاب‌شده وجود ندارد.</td></tr>';
+  }catch(e){
+    state.textContent='قطع / تنظیم‌نشده'; state.className='badge bg-red';
+    api.textContent='تأیید نشد'; document.getElementById('core-detail').textContent=e.message;
+    document.getElementById('core-inbound-count').textContent='—';
+    document.getElementById('core-client-count').textContent='—';
+    document.getElementById('core-clients').innerHTML='<tr><td colspan="4">اطلاعات زنده در دسترس نیست؛ دادهٔ ساختگی نمایش داده نمی‌شود.</td></tr>';
+  }
+}
+async function createCoreClient(){
+  const body={
+    label:document.getElementById('core-label').value.trim(),
+    total_gb:Number(document.getElementById('core-quota').value||0),
+    expiry_days:Number(document.getElementById('core-expiry').value||0),
+    limit_ip:Number(document.getElementById('core-limit-ip').value||0)
+  };
+  if(!body.label){toast('نام کاربر را وارد کنید','err');return}
+  if(Object.values(body).some(v=>typeof v==='number'&&(!Number.isFinite(v)||v<0))){toast('مقادیر عددی معتبر نیستند','err');return}
+  try{
+    const r=await authF('/api/core/clients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+    const d=await r.json(); if(!r.ok)throw Error(d.detail||'ساخت کاربر تأیید نشد');
+    if(d.subscription_url){
+      document.getElementById('core-created-card').style.display='block';
+      document.getElementById('core-created-url').textContent=d.subscription_url;
+    }
+    toast('ساخت کاربر در هسته تأیید شد','ok'); document.getElementById('core-label').value=''; await loadCore();
+  }catch(e){toast(e.message,'err')}
+}
+async function deleteCoreClient(uuid){
+  if(!confirm('این کاربر از Inbound واقعی 3x-ui حذف شود؟'))return;
+  try{
+    const r=await authF('/api/core/clients/'+encodeURIComponent(uuid),{method:'DELETE'});
+    const d=await r.json();if(!r.ok)throw Error(d.detail||'حذف کاربر تأیید نشد');
+    toast('حذف از هسته تأیید شد','ok');await loadCore();
+  }catch(e){toast(e.message,'err')}
+}
 async function loadTelegramSettings(){try{const r=await authF('/api/telegram/status');const d=await r.json();document.getElementById('tg-enabled').checked=d.enabled;document.getElementById('tg-admins').value=d.admin_ids||'';document.getElementById('tg-status').textContent=d.running?'ONLINE':'OFFLINE';document.getElementById('tg-runtime').textContent=d.configured?(d.admins_count+' admin(s) configured'):'Not configured';}catch(e){}}
 async function saveCredentials(){const username=document.getElementById('cred-username').value.trim(),current_password=document.getElementById('cred-current').value,new_password=document.getElementById('cred-new').value;try{const r=await authF('/api/change-credentials',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username,current_password,new_password})});const d=await r.json();if(!r.ok)throw Error(d.detail||'Unable to update credentials');toast('Login credentials updated','ok');document.getElementById('cred-current').value='';document.getElementById('cred-new').value='';}catch(e){toast(e.message,'err')}}
 async function saveTelegramSettings(){const token=document.getElementById('tg-token').value,admins=document.getElementById('tg-admins').value,enabled=document.getElementById('tg-enabled').checked;try{const r=await authF('/api/telegram/settings',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,admin_ids:admins,enabled})});const d=await r.json();if(!r.ok)throw Error(d.detail||'Unable to save');toast('Telegram bot settings applied','ok');document.getElementById('tg-token').value='';loadTelegramSettings();}catch(e){toast(e.message,'err')}}
@@ -2098,6 +2191,7 @@ document.getElementById('open-sb').addEventListener('click',openSb);
 document.getElementById('close-sb').addEventListener('click',closeSb);
 overlay.addEventListener('click',closeSb);
 function navTo(name){
+  if(name==='core')loadCore();
   if(!name)return;
   document.querySelectorAll('.nav-it:not(.nav-locked)').forEach(n=>n.classList.toggle('on',n.dataset.pg===name));
   document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='pg-'+name));
@@ -2949,18 +3043,18 @@ input:focus,select:focus,textarea:focus{{border-color:var(--accent)!important;bo
   <div id="root">
     <div class="empty-state"><i class="ti ti-loader-2" style="animation:spin 1s linear infinite"></i>در حال بارگذاری...</div>
   </div>
-  <div class="footer">پشتیبانی: <a href="#" target="_blank">تنظیم‌نشده</a> · POMP NET MOHAMMAD</div>
+  <div class="footer">Support: <a href="https://t.me/NovaTunneli" target="_blank" rel="noopener">@NovaTunneli</a> · POMP NET MOHAMMAD <i class="ti ti-heart-filled" style="color:#ef233c"></i></div>
 </div>
 <script>
 const UUID_KEY='{uuid_key}';
 let savedPw='';
 
-let isDark=localStorage.getItem('technamooz-pub-theme')!=='light';
+let isDark=localStorage.getItem('pompnet-pub-theme')!=='light';
 function applyTheme(dark){{
   document.documentElement.setAttribute('data-theme',dark?'dark':'light');
   document.getElementById('theme-icon').className='ti '+(dark?'ti-sun':'ti-moon');
 }}
-function toggleTheme(){{isDark=!isDark;localStorage.setItem('technamooz-pub-theme',isDark?'dark':'light');applyTheme(isDark)}}
+function toggleTheme(){{isDark=!isDark;localStorage.setItem('pompnet-pub-theme',isDark?'dark':'light');applyTheme(isDark)}}
 applyTheme(isDark);
 
 function toast(msg,type=''){{
@@ -3044,9 +3138,9 @@ function renderContent(d){{
   const baseSubUrl = d.sub_url || (window.location.protocol + '//' + window.location.host + '/sub-group/' + UUID_KEY);
   const subUrl = baseSubUrl + (savedPw ? '?pw=' + encodeURIComponent(savedPw) : '');
 
-  window._technamoozSubUrl  = subUrl;
-  window._technamoozSubName = d.name;
-  window._technamoozLinks   = d.links.map(l => ({{
+  window._pompnetSubUrl  = subUrl;
+  window._pompnetSubName = d.name;
+  window._pompnetLinks   = d.links.map(l => ({{
     vless : l.vless_link,
     sub   : l.sub_url + (savedPw ? '?pw=' + encodeURIComponent(savedPw) : ''),
     label : l.label,
@@ -3061,11 +3155,11 @@ function renderContent(d){{
       <div class="sub-sub-box">
         <span class="sub-sub-url">${{esc(subUrl)}}</span>
         <button class="btn btn-pur" style="padding:7px 12px;font-size:10.5px"
-          onclick="navigator.clipboard.writeText(window._technamoozSubUrl).then(()=>toast('لینک ساب کپی شد ✓','ok'))">
+          onclick="navigator.clipboard.writeText(window._pompnetSubUrl).then(()=>toast('لینک ساب کپی شد ✓','ok'))">
           <i class="ti ti-copy"></i> کپی لینک ساب
         </button>
         <button class="btn btn-g" style="padding:7px 12px;font-size:10.5px"
-          onclick="showQR(window._technamoozSubName + ' — کل گروه', window._technamoozSubUrl)">
+          onclick="showQR(window._pompnetSubName + ' — کل گروه', window._pompnetSubUrl)">
           <i class="ti ti-qrcode"></i> QR کل
         </button>
       </div>
@@ -3134,11 +3228,11 @@ function renderContent(d){{
               </div>
               <div class="cfg-actions">
                 <button class="btn btn-p"
-                  onclick="navigator.clipboard.writeText(window._technamoozLinks[${{i}}].vless).then(()=>toast('لینک کپی شد ✓','ok'))">
+                  onclick="navigator.clipboard.writeText(window._pompnetLinks[${{i}}].vless).then(()=>toast('لینک کپی شد ✓','ok'))">
                   <i class="ti ti-copy"></i> کپی لینک
                 </button>
                 <button class="btn btn-g"
-                  onclick="showQR(window._technamoozLinks[${{i}}].label, window._technamoozLinks[${{i}}].vless)">
+                  onclick="showQR(window._pompnetLinks[${{i}}].label, window._pompnetLinks[${{i}}].vless)">
                   <i class="ti ti-qrcode"></i> QR
                 </button>
               </div>
@@ -3152,7 +3246,7 @@ function renderContent(d){{
 }}
 
 function copyAllConfigs(){{
-  const links=window._technamoozLinks||[];
+  const links=window._pompnetLinks||[];
   if(!links.length){{toast('کانفیگی برای کپی نیست','');return}}
   const text=links.map(l=>l.vless).join('\\n');
   navigator.clipboard.writeText(text).then(()=>toast('همه‌ی '+toFa(links.length)+' کانفیگ کپی شد ✓','ok'));
