@@ -98,6 +98,7 @@ class XUIClient:
         client_uuid: str,
         email: str,
         total_gb: int = 0,
+        total_bytes: int | None = None,
         expiry_time_ms: int = 0,
         limit_ip: int = 0,
         flow: str = "",
@@ -112,7 +113,7 @@ class XUIClient:
             "email": email,
             "enable": bool(enable),
             "limitIp": max(0, int(limit_ip)),
-            "totalGB": max(0, int(total_gb)) * 1024**3,
+            "totalGB": max(0, int(total_bytes)) if total_bytes is not None else max(0, int(total_gb)) * 1024**3,
             "expiryTime": max(0, int(expiry_time_ms)),
             "flow": flow,
             "subId": sub_id,
@@ -138,12 +139,49 @@ class XUIClient:
             raise ValueError("email is required")
         await self._ensure_login()
         payload = await self._json_request(
-            "GET", f"panel/api/inbounds/getClientTraffics/{email}"
+            "GET", f"panel/api/inbounds/getClientTraffics/{quote(email, safe='')}"
         )
         item = payload.get("obj")
         if not isinstance(item, dict):
             raise XUIError("3x-ui returned no traffic record for this client")
         return item
+
+    async def online_clients(self) -> list[str]:
+        """Return real online client emails reported by the core."""
+        await self._ensure_login()
+        payload = await self._json_request("POST", "panel/api/inbounds/onlines")
+        items = payload.get("obj")
+        if not isinstance(items, list):
+            raise XUIError("3x-ui returned an invalid online-client list")
+        return [str(x) for x in items if isinstance(x, str) and x]
+
+    async def last_online(self) -> dict[str, int]:
+        """Return core-reported last-online timestamps keyed by client email."""
+        await self._ensure_login()
+        payload = await self._json_request("POST", "panel/api/inbounds/lastOnline")
+        items = payload.get("obj")
+        if not isinstance(items, dict):
+            raise XUIError("3x-ui returned an invalid last-online map")
+        result = {}
+        for email, stamp in items.items():
+            try:
+                result[str(email)] = int(stamp)
+            except (TypeError, ValueError):
+                continue
+        return result
+
+    async def client_ips(self, email: str) -> list[str]:
+        """Return the IP history reported by the core, when available."""
+        if not email:
+            raise ValueError("email is required")
+        await self._ensure_login()
+        payload = await self._json_request(
+            "POST", f"panel/api/inbounds/clientIps/{quote(email, safe='')}"
+        )
+        items = payload.get("obj")
+        if isinstance(items, list):
+            return [str(x) for x in items if x]
+        return []
 
     async def update_client(self, inbound_id: int, client: dict[str, Any]) -> None:
         """Replace one existing client using the native 3x-ui updateClient API."""
@@ -174,6 +212,16 @@ def adapter_configured() -> bool:
         os.environ.get(key, "").strip()
         for key in ("XUI_BASE_URL", "XUI_USERNAME", "XUI_PASSWORD", "XUI_INBOUND_ID")
     )
+
+
+def subscription_fetch_url(sub_id: str) -> str | None:
+    """Build the private in-container URL used only to fetch core subscription data."""
+    template = os.environ.get("XUI_SUB_FETCH_TEMPLATE", "").strip()
+    if not template:
+        return subscription_url(sub_id)
+    if not template.startswith(("https://", "http://")) or "{sub_id}" not in template or not sub_id:
+        raise XUIError("XUI_SUB_FETCH_TEMPLATE must be an absolute URL containing {sub_id}")
+    return template.replace("{sub_id}", quote(sub_id, safe=""))
 
 
 def subscription_url(sub_id: str) -> str | None:
