@@ -89,6 +89,64 @@ class XUIAdapterTests(unittest.IsolatedAsyncioTestCase):
         finally:
             await client.close()
 
+    async def test_update_client_uses_native_update_endpoint(self):
+        seen = []
+
+        async def handler(request):
+            seen.append((request.method, request.url.path))
+            if request.url.path == "/login":
+                return httpx.Response(200, json={"success": True})
+            body = json.loads(request.content)
+            self.assertEqual(body["id"], 7)
+            client = json.loads(body["settings"])["clients"][0]
+            self.assertEqual(client["id"], "00000000-0000-4000-8000-000000000001")
+            self.assertEqual(client["enable"], False)
+            return httpx.Response(200, json={"success": True})
+
+        client = XUIClient(
+            "https://panel.example", "admin", "secret",
+            transport=httpx.MockTransport(handler),
+        )
+        try:
+            await client.update_client(7, {
+                "id": "00000000-0000-4000-8000-000000000001",
+                "email": "customer-1",
+                "enable": False,
+                "limitIp": 2,
+                "totalGB": 3 * 1024**3,
+                "expiryTime": 1700000000000,
+                "flow": "",
+                "subId": "sub-token",
+            })
+            self.assertEqual(seen[-1], (
+                "POST",
+                "/panel/api/inbounds/updateClient/00000000-0000-4000-8000-000000000001",
+            ))
+        finally:
+            await client.close()
+
+    async def test_reset_traffic_uses_native_endpoint(self):
+        seen = []
+
+        async def handler(request):
+            seen.append((request.method, request.url.path))
+            if request.url.path == "/login":
+                return httpx.Response(200, json={"success": True})
+            return httpx.Response(200, json={"success": True})
+
+        client = XUIClient(
+            "https://panel.example", "admin", "secret",
+            transport=httpx.MockTransport(handler),
+        )
+        try:
+            await client.reset_client_traffic(7, "customer-1")
+            self.assertEqual(seen[-1], (
+                "POST",
+                "/panel/api/inbounds/7/resetClientTraffic/customer-1",
+            ))
+        finally:
+            await client.close()
+
     def test_adapter_requires_all_connection_settings(self):
         keys = ("XUI_BASE_URL", "XUI_USERNAME", "XUI_PASSWORD", "XUI_INBOUND_ID")
         with patch.dict(os.environ, {}, clear=True):

@@ -1453,6 +1453,119 @@ async def core_create_client(request: Request, _=Depends(require_auth)):
         await client.close()
 
 
+@app.patch("/api/core/clients/{client_uuid}")
+async def core_update_client(client_uuid: str, request: Request, _=Depends(require_auth)):
+    """Update an existing core client without touching the panel database directly."""
+    if not adapter_configured():
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    body = await request.json()
+    inbound_id = _configured_xui_inbound_id()
+    client = XUIClient.from_env()
+    try:
+        inbounds = await client.list_inbounds()
+        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
+        if inbound is None:
+            raise HTTPException(status_code=404, detail="Configured inbound was not found")
+        try:
+            settings = json.loads(inbound.get("settings") or "{}")
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="Core inbound settings are invalid") from exc
+        clients = settings.get("clients", []) if isinstance(settings, dict) else []
+        current = next(
+            (dict(item) for item in clients if isinstance(item, dict) and str(item.get("id")) == client_uuid),
+            None,
+        )
+        if current is None:
+            raise HTTPException(status_code=404, detail="Core client was not found")
+        if "enable" in body:
+            current["enable"] = bool(body["enable"])
+        if "total_gb" in body:
+            current["totalGB"] = max(0, int(body["total_gb"] or 0)) * 1024**3
+        if "expiry_time_ms" in body:
+            current["expiryTime"] = max(0, int(body["expiry_time_ms"] or 0))
+        if "limit_ip" in body:
+            current["limitIp"] = max(0, int(body["limit_ip"] or 0))
+        if "flow" in body:
+            current["flow"] = str(body["flow"] or "")
+        await client.update_client(inbound_id, current)
+        log_activity("update", f"Core client {client_uuid[:8]} updated", "ok")
+        return {
+            "ok": True,
+            "core": "3x-ui",
+            "inbound_id": inbound_id,
+            "client": {
+                "id": current.get("id"),
+                "email": current.get("email"),
+                "enable": current.get("enable", True),
+                "totalGB": current.get("totalGB", 0),
+                "expiryTime": current.get("expiryTime", 0),
+                "limitIp": current.get("limitIp", 0),
+            },
+        }
+    except (XUIError, ValueError) as exc:
+        logger.warning("3x-ui client update failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Core did not confirm client update") from exc
+    finally:
+        await client.close()
+
+
+@app.get("/api/core/clients/{client_uuid}/traffic")
+async def core_client_traffic(client_uuid: str, _=Depends(require_auth)):
+    if not adapter_configured():
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    inbound_id = _configured_xui_inbound_id()
+    client = XUIClient.from_env()
+    try:
+        inbounds = await client.list_inbounds()
+        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
+        if inbound is None:
+            raise HTTPException(status_code=404, detail="Configured inbound was not found")
+        settings = json.loads(inbound.get("settings") or "{}")
+        clients = settings.get("clients", []) if isinstance(settings, dict) else []
+        target = next(
+            (item for item in clients if isinstance(item, dict) and str(item.get("id")) == client_uuid),
+            None,
+        )
+        if target is None:
+            raise HTTPException(status_code=404, detail="Core client was not found")
+        traffic = await client.client_traffic(str(target.get("email") or ""))
+        return {"core": "3x-ui", "client_uuid": client_uuid, "traffic": traffic}
+    except (XUIError, ValueError) as exc:
+        logger.warning("3x-ui client traffic lookup failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Core traffic lookup failed") from exc
+    finally:
+        await client.close()
+
+
+@app.post("/api/core/clients/{client_uuid}/reset-traffic")
+async def core_reset_client_traffic(client_uuid: str, _=Depends(require_auth)):
+    if not adapter_configured():
+        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
+    inbound_id = _configured_xui_inbound_id()
+    client = XUIClient.from_env()
+    try:
+        inbounds = await client.list_inbounds()
+        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
+        if inbound is None:
+            raise HTTPException(status_code=404, detail="Configured inbound was not found")
+        settings = json.loads(inbound.get("settings") or "{}")
+        clients = settings.get("clients", []) if isinstance(settings, dict) else []
+        target = next(
+            (item for item in clients if isinstance(item, dict) and str(item.get("id")) == client_uuid),
+            None,
+        )
+        if target is None:
+            raise HTTPException(status_code=404, detail="Core client was not found")
+        await client.reset_client_traffic(inbound_id, str(target.get("email") or ""))
+        log_activity("reset", f"Core client {client_uuid[:8]} traffic reset", "ok")
+        return {"ok": True, "core": "3x-ui", "inbound_id": inbound_id, "client_uuid": client_uuid}
+    except (XUIError, ValueError) as exc:
+        logger.warning("3x-ui client traffic reset failed: %s", exc)
+        raise HTTPException(status_code=502, detail="Core did not confirm traffic reset") from exc
+    finally:
+        await client.close()
+
+
 @app.delete("/api/core/clients/{client_uuid}")
 async def core_delete_client(client_uuid: str, _=Depends(require_auth)):
     if not adapter_configured():
