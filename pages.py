@@ -1845,7 +1845,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   </div>
 </section>
 <section class="pg" id="pg-core">
-  <div class="topbar"><div><div class="tb-title"><i class="ti ti-server-cog"></i> هستهٔ اصلی POMP NET MOHAMMAD</div><div class="tb-sub">مدیریت کاربران از طریق API واقعی 3x-ui و دیتابیس اصلی پنل</div></div><div class="tb-right"><span class="badge bg-blue" id="core-state">در حال بررسی</span><button class="btn btn-p btn-sm" onclick="loadCore()"><i class="ti ti-refresh"></i> بررسی اتصال</button></div></div>
+  <div class="topbar"><div><div class="tb-title"><i class="ti ti-server-cog"></i> هستهٔ اصلی POMP NET MOHAMMAD</div><div class="tb-sub">مدیریت کاربران از طریق API هستهٔ اصلی POMP NET MOHAMMAD و پایگاه‌دادهٔ اصلی پنل</div></div><div class="tb-right"><span class="badge bg-blue" id="core-state">در حال بررسی</span><button class="btn btn-p btn-sm" onclick="loadCore()"><i class="ti ti-refresh"></i> بررسی اتصال</button></div></div>
   <div class="card" style="margin-bottom:16px">
     <div class="card-title"><i class="ti ti-heart-filled" style="color:#ef233c"></i> POMP NET MOHAMMAD · Core Link</div>
     <div class="sr"><span class="sr-k">وضعیت API هسته</span><span class="sr-v" id="core-api-state">بررسی نشده</span></div>
@@ -1854,7 +1854,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
     <p class="tb-sub" id="core-detail" style="line-height:1.9;margin-top:12px">این بخش فقط پس از تنظیم امن XUI_BASE_URL، XUI_USERNAME، XUI_PASSWORD و XUI_INBOUND_ID فعال می‌شود. هیچ دادهٔ آزمایشی به‌جای اطلاعات واقعی نمایش داده نمی‌شود.</p>
   </div>
   <div class="create-panel" style="margin-bottom:16px">
-    <div class="cp-head"><div class="cp-head-icon"><i class="ti ti-user-plus"></i></div><div class="cp-head-text"><div class="cp-head-title">ساخت کاربر در هستهٔ اصلی</div><div class="cp-head-sub">ساخت از طریق API رسمی 3x-ui؛ بدون ساخت کاربر محلیِ جعلی</div></div></div>
+    <div class="cp-head"><div class="cp-head-icon"><i class="ti ti-user-plus"></i></div><div class="cp-head-text"><div class="cp-head-title">ساخت کاربر در هستهٔ اصلی</div><div class="cp-head-sub">ساخت مستقیم از طریق هستهٔ اصلی POMP NET؛ بدون ساخت کاربر محلیِ جعلی</div></div></div>
     <div class="cp-body">
       <div class="cp-row">
         <div class="cp-block"><div class="cp-block-label">نام نمایشی</div><input class="cp-input-full" id="core-label" placeholder="مثلاً مشتری POMP NET"></div>
@@ -1864,14 +1864,14 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
         <div class="cp-block"><div class="cp-block-label">اعتبار (روز، صفر = نامحدود)</div><input class="cp-input-full" id="core-expiry" type="number" min="0" value="30"></div>
         <div class="cp-block"><div class="cp-block-label">محدودیت IP (صفر = بدون محدودیت)</div><input class="cp-input-full" id="core-limit-ip" type="number" min="0" value="1"></div>
       </div>
-      <button class="btn btn-p" onclick="createCoreClient()"><i class="ti ti-user-plus"></i> ساخت کاربر در 3x-ui</button>
+      <button class="btn btn-p" onclick="createCoreClient()"><i class="ti ti-user-plus"></i> ساخت کاربر POMP NET</button>
     </div>
   </div>
   <div class="card" id="core-created-card" style="display:none;margin-bottom:16px">
     <div class="card-title"><i class="ti ti-circle-check" style="color:var(--green-t)"></i> لینک اشتراک ساخته‌شده در هستهٔ اصلی</div>
     <div class="vl-code" id="core-created-url" style="word-break:break-all"></div>
     <div class="vl-actions"><button class="btn btn-p" onclick="cpText('core-created-url')"><i class="ti ti-copy"></i> کپی لینک اشتراک</button><button class="btn btn-g" onclick="qrFor('core-created-url')"><i class="ti ti-qrcode"></i> نمایش QR</button></div>
-    <p class="tb-sub" style="margin-top:10px">این لینک از شناسهٔ اشتراک واقعی ساخته‌شده در 3x-ui دریافت شده است؛ برای اتصال، آن را در V2RayNG وارد کنید.</p>
+    <p class="tb-sub" style="margin-top:10px">این لینک از شناسهٔ اشتراک واقعی هستهٔ POMP NET ساخته شده است؛ برای اتصال، آن را در V2RayNG وارد کنید.</p>
   </div>
   <div class="card"><div class="card-title"><i class="ti ti-users"></i> کاربران واقعی Inbound</div><div class="table-wrap"><table class="tbl"><thead><tr><th>شناسه</th><th>کاربر</th><th>وضعیت</th><th>عملیات</th></tr></thead><tbody id="core-clients"><tr><td colspan="4">برای دریافت اطلاعات، اتصال هسته را بررسی کنید.</td></tr></tbody></table></div></div>
 </section>
@@ -2105,7 +2105,7 @@ async function loadCore(){
     state.textContent='متصل'; state.className='badge bg-green';
     api.textContent='اتصال API تأیید شد';
     document.getElementById('core-inbound-count').textContent=String(d.inbound_count);
-    document.getElementById('core-detail').textContent='اتصال احراز هویت‌شده به هستهٔ 3x-ui برقرار است.';
+    document.getElementById('core-detail').textContent='اتصال احراز هویت‌شده به هستهٔ POMP NET MOHAMMAD برقرار است.';
     const cr=await authF('/api/core/clients'); const cd=await cr.json();
     if(!cr.ok) throw new Error(cd.detail||'دریافت کاربران ناموفق بود');
     const rows=cd.clients||[];
@@ -2139,7 +2139,7 @@ async function createCoreClient(){
   }catch(e){toast(e.message,'err')}
 }
 async function deleteCoreClient(uuid){
-  if(!confirm('این کاربر از Inbound واقعی 3x-ui حذف شود؟'))return;
+  if(!confirm('این کاربر از Inbound واقعی هستهٔ POMP NET حذف شود؟'))return;
   try{
     const r=await authF('/api/core/clients/'+encodeURIComponent(uuid),{method:'DELETE'});
     const d=await r.json();if(!r.ok)throw Error(d.detail||'حذف کاربر تأیید نشد');
