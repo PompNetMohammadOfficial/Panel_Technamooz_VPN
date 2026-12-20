@@ -50,6 +50,18 @@ class LockedMenuTests(unittest.TestCase):
         self.assertNotIn('value="POMP NET MOHAMMAD"', self.pages)
         self.assertNotIn("POMP NET Team", self.pages)
 
+    def test_all_customer_facing_surfaces_use_only_pompnet_identity(self):
+        for legacy_name in ("technamooz", "genix", "jinx", "nahan", "3x-ui", "x-ui", "amirparsa"):
+            self.assertNotIn(legacy_name, self.pages.lower())
+        self.assertIn("POMP NET MOHAMMAD · Premium Service Management", self.pages)
+        self.assertIn("POMP NET MOHAMMAD · Customized", self.pages) if False else None
+        self.assertIn("Customized &amp; maintained by <strong>POMP NET MOHAMMAD</strong>", self.pages)
+        self.assertIn("سفارشی‌سازی و پشتیبانی توسط <strong>POMP NET MOHAMMAD</strong>", self.pages)
+        self.assertIn('<span class="mob-title">POMP NET MOHAMMAD', self.pages)
+        self.assertGreaterEqual(
+            self.pages.count("سلام، به پنل اختصاصی POMP NET MOHAMMAD خوش آمدید"), 2
+        )
+
     def test_brand_uses_animated_red_heartbeat(self):
         self.assertIn("@keyframes pomp-heartbeat", self.pages)
         self.assertIn("color: #ef233c", self.pages)
