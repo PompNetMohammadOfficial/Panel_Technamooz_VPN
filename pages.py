@@ -206,6 +206,24 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       color: var(--text-sub);
       line-height: 1.5;
     }
+    .pn-login-welcome {
+      margin: -8px 0 22px;
+      padding: 13px 15px;
+      border: 1px solid rgba(239, 35, 60, .28);
+      border-radius: 14px;
+      background: linear-gradient(120deg, rgba(239,35,60,.13), rgba(30,30,42,.52));
+      color: var(--text-main);
+      text-align: center;
+      font-size: 13px;
+      font-weight: 800;
+      line-height: 1.9;
+      box-shadow: inset 0 1px rgba(255,255,255,.04), 0 8px 24px rgba(0,0,0,.14);
+    }
+    .pn-login-welcome .ti-heart-filled {
+      color: #ef233c;
+      margin-inline-start: 4px;
+      filter: drop-shadow(0 0 7px rgba(239,35,60,.45));
+    }
 
     .hint-box {
       background: var(--accent-soft);
@@ -454,6 +472,11 @@ LOGIN_HTML = r"""<!DOCTYPE html>
         <p class="brand-desc" id="i18n-sub">Enterprise VPN Config Generator & Traffic Controller</p>
       </div>
 
+      <div class="pn-login-welcome" role="status">
+        سلام، به پنل اختصاصی POMP NET MOHAMMAD خوش آمدید
+        <i class="ti ti-heart-filled" aria-label="قلب قرمز"></i>
+      </div>
+
       <div class="error-alert" id="err-box">
         <i class="ti ti-alert-circle"></i>
         <span id="err-text"></span>
@@ -517,13 +540,13 @@ LOGIN_HTML = r"""<!DOCTYPE html>
   </div>
 
   <script>
-    let currentLang = localStorage.getItem('pompnet_lang') || 'en';
+    let currentLang = localStorage.getItem('pompnet_lang') || 'fa';
     let currentTheme = localStorage.getItem('pompnet_theme') || 'dark';
 
     const translations = {
       en: {
         title: "POMP NET MOHAMMAD · Sign In",
-        sub: "Enterprise VPN Config Generator & Traffic Controller",
+        sub: "POMP NET MOHAMMAD · Premium Service Management",
         
         userLabel: "Username",
         passLabel: "Password",
@@ -535,7 +558,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       },
       fa: {
         title: "POMP NET MOHAMMAD · ورود به پنل",
-        sub: "پنل حرفه‌ای ساخت و مدیریت کانفیگ‌های امن و پرسرعت",
+        sub: "مرکز اختصاصی ساخت و مدیریت سرویس‌های POMP NET MOHAMMAD",
         
         userLabel: "نام کاربری مدیر",
         passLabel: "رمز عبور",
@@ -1489,7 +1512,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   <div class="pn-welcome" role="status" aria-label="خوش‌آمدگویی POMP NET MOHAMMAD">
     <div class="pn-welcome-icon"><i class="ti ti-sparkles"></i></div>
     <div class="pn-welcome-copy">
-      <div class="pn-welcome-title">سلام، به پنل POMP NET MOHAMMAD خوش آمدید</div>
+      <div class="pn-welcome-title">سلام، به پنل اختصاصی POMP NET MOHAMMAD خوش آمدید <i class="ti ti-heart-filled" style="color:#ef233c" aria-label="قلب قرمز"></i></div>
       <div class="pn-welcome-sub">اینجا مرکز مدیریت سرویس‌های شماست؛ با تجربه‌ای اختصاصی، سریع و هوشمند.</div>
     </div>
   </div>
@@ -1593,10 +1616,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
         </div>
       </div>
       <div class="cp-block mb16">
-        <div class="cp-block-label"><i class="ti ti-crown"></i> سطح سرویس</div>
+        <div class="cp-block-label"><i class="ti ti-crown"></i> سطح سرویس اختصاصی POMP NET MOHAMMAD</div>
         <select class="cp-input-full fs" id="nl-plan">
-          <option value="vip" selected>⚡ POMP NET VIP</option>
-          <option value="premium">👑 POMP NET PREMIUM</option>
+          <option value="vip" selected>❤️ POMP NET MOHAMMAD · VIP</option>
+          <option value="premium">👑 POMP NET MOHAMMAD · PREMIUM</option>
         </select>
       </div>
       <div class="cp-block mb16">

@@ -441,7 +441,7 @@ def config_display_name(link: dict, protocol: str | None = None) -> str:
     tier = "PREMIUM" if is_premium else "VIP"
     proto = protocol or link.get("protocol", DEFAULT_PROTOCOL)
     proto_label = str(proto).upper().replace("-", " ")
-    return f"POMP NET MOHAMMAD • {tier} | {label} | {proto_label}"
+    return f"❤️ POMP NET MOHAMMAD • {tier} | {label} | {proto_label}"
 
 
 def vless_link_for_link(link: dict, uid: str, host: str) -> str:
