@@ -1315,6 +1315,15 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
 .tsc-item { display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: var(--bg2); border: 1px solid var(--card-b); border-radius: 10px; color: var(--t2); font-size: 12.5px; font-weight: 600; text-decoration: none; transition: all 0.2s ease; }
 .tsc-item:hover { border-color: var(--accent); color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 14px var(--accent-d); }
 .tsc-item i { font-size: 16px; }
+
+/* POMP NET MOHAMMAD welcome banner */
+.pn-welcome{position:relative;overflow:hidden;display:flex;align-items:center;gap:14px;margin:0 0 18px;padding:18px 20px;border:1px solid rgba(91,150,255,.28);border-radius:18px;background:linear-gradient(112deg,rgba(28,78,145,.24),rgba(92,45,150,.19) 58%,rgba(9,12,22,.72));box-shadow:0 10px 32px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.05)}
+.pn-welcome:after{content:"";position:absolute;inset:auto -35px -75px auto;width:190px;height:150px;border-radius:50%;background:radial-gradient(circle,rgba(116,76,255,.24),transparent 70%);pointer-events:none}
+.pn-welcome-icon{width:44px;height:44px;flex:0 0 44px;display:grid;place-items:center;border-radius:14px;color:#dbeafe;background:linear-gradient(145deg,rgba(59,130,246,.3),rgba(124,58,237,.25));border:1px solid rgba(147,170,255,.28);font-size:21px}
+.pn-welcome-copy{min-width:0;position:relative;z-index:1}
+.pn-welcome-title{font-size:15px;line-height:1.9;font-weight:900;color:var(--t1);letter-spacing:-.02em}
+.pn-welcome-sub{font-size:11px;line-height:1.8;color:var(--t2);margin-top:2px}
+@media(max-width:520px){.pn-welcome{padding:14px;gap:11px}.pn-welcome-title{font-size:13px}.pn-welcome-sub{font-size:10px}}
 </style>
 </head>
 <body>
@@ -1475,6 +1484,13 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
       <span class="badge bg-green"><span class="dot dg pulse"></span> فعال</span>
       <span class="badge bg-blue" id="uptime-badge">—</span>
       <button class="btn btn-p btn-sm" onclick="refreshAll()"><i class="ti ti-refresh"></i> رفرش</button>
+    </div>
+  </div>
+  <div class="pn-welcome" role="status" aria-label="خوش‌آمدگویی POMP NET MOHAMMAD">
+    <div class="pn-welcome-icon"><i class="ti ti-sparkles"></i></div>
+    <div class="pn-welcome-copy">
+      <div class="pn-welcome-title">سلام، به پنل POMP NET MOHAMMAD خوش آمدید</div>
+      <div class="pn-welcome-sub">اینجا مرکز مدیریت سرویس‌های شماست؛ با تجربه‌ای اختصاصی، سریع و هوشمند.</div>
     </div>
   </div>
   <div class="metrics">
