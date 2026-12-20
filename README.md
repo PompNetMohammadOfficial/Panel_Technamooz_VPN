@@ -1,8 +1,8 @@
 <div align="center">
 
-<p align="center"><img src="assets/pomp-net-mohammad-emblem.svg" alt="نشان اختصاصی POMP NET MOHAMMAD با امضای Mohammad Amir" width="300"></p>
+<p align="center"><img src="assets/pomp-net-mohammad-emblem.svg" alt="POMP NET MOHAMMAD original emblem with red heartbeat" width="300"></p>
 
-<p align="center"><strong>POMP NET MOHAMMAD · MOHAMMAD AMIR</strong></p>
+<p align="center"><strong>POMP NET MOHAMMAD ❤️</strong></p>
 
 # POMP NET MOHAMMAD
 ### POMP NET MOHAMMAD
@@ -10,7 +10,7 @@
 
 قدرت ساخت، آزادی انتخاب، کنترل در دستان تو
 
-[![POMP NET CI](https://img.shields.io/github/actions/workflow/status/uxurx7rh7e7xr73uue73e8/Panel_Technamooz_VPN/ci.yml?branch=main&style=for-the-badge&logo=github&logoColor=white&label=BUILD&color=8B35FF)](https://github.com/uxurx7rh7e7xr73uue73e8/Panel_Technamooz_VPN/actions)
+[![POMP NET CI](https://img.shields.io/github/actions/workflow/status/PompNetMohammadOfficial/Panel_Technamooz_VPN/ci.yml?branch=main&style=for-the-badge&logo=github&logoColor=white&label=BUILD&color=8B35FF)](https://github.com/PompNetMohammadOfficial/Panel_Technamooz_VPN/actions)
 [![License](https://img.shields.io/badge/BRAND-POMP%20NET-8B35FF?style=for-the-badge)](#هویت-محصول)
 [![Theme](https://img.shields.io/badge/THEME-NEON%20PURPLE-5A1FB5?style=for-the-badge)](#طراحی-و-هویت-بصری)
 [![Language](https://img.shields.io/badge/LANGUAGE-FA%20%2F%20EN-7136C9?style=for-the-badge)](#هویت-محصول)
@@ -36,7 +36,7 @@
 
 ## ✦ طراحی و هویت بصری
 
-- یک نشان یکپارچه و اختصاصی POMP NET MOHAMMAD با امضای Mohammad Amir در صفحه ورود و داشبورد استفاده می‌شود.
+- نشان یکپارچه و اختصاصی POMP NET MOHAMMAD با ضربان قلب قرمز در صفحه ورود و داشبورد استفاده می‌شود.
 - دکمه‌های رنگی و نشان‌های وضعیت در README با Badgeهای قابل کلیک پیاده‌سازی شده‌اند.
 - تم محصول بر پایه مشکی و بنفش نئونی است؛ بدون تغییر بی‌دلیل هسته پنل.
 - لوگو به‌صورت دارایی SVG استاتیک از مسیر `/assets` سرو می‌شود؛ ساختار، چیدمان و منطق پنل حفظ شده‌اند.
