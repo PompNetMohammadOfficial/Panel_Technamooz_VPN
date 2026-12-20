@@ -17,7 +17,7 @@ class SecurityRegressionTests(unittest.IsolatedAsyncioTestCase):
 
         response = await main.captcha_image(payload["captcha_id"])
         self.assertEqual(response.media_type, "image/png")
-        self.assertTrue(response.body.startswith(b"\\x89PNG\\r\\n\\x1a\\n"))
+        self.assertTrue(response.body.startswith(bytes.fromhex("89504e470d0a1a0a")))
         self.assertIn("no-store", response.headers.get("cache-control", ""))
 
     async def test_expired_or_unknown_captcha_image_is_not_served(self):
