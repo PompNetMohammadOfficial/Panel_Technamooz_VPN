@@ -1293,7 +1293,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
   vertical-align: middle;
   margin-left: 4px;
 }
-.technamooz-social-card {
+.pompnet-social-card {
   background: var(--card);
   border: 1px solid var(--card-b);
   border-radius: 16px;
@@ -1979,7 +1979,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--accent)!important;box
         <div class="srv-tile-icon"><i class="ti ti-world-www"></i></div>
         <div class="srv-tile-text"><div class="srv-tile-label">وب‌سایت رسمی</div><div class="srv-tile-val">تنظیم نشده</div></div>
       </a>
-      <a class="srv-tile" href="#_support" target="_blank" style="text-decoration:none;cursor:pointer">
+      <a class="srv-tile" href="https://t.me/NovaTunneli" target="_blank" rel="noopener" style="text-decoration:none;cursor:pointer">
         <div class="srv-tile-icon"><i class="ti ti-message-circle"></i></div>
         <div class="srv-tile-text"><div class="srv-tile-label">پشتیبانی مستقیم</div><div class="srv-tile-val">لینک در تنظیمات ثبت نشده</div></div>
       </a>
@@ -2070,7 +2070,7 @@ async function loadCore(){
     if(!cr.ok) throw new Error(cd.detail||'دریافت کاربران ناموفق بود');
     const rows=cd.clients||[];
     document.getElementById('core-client-count').textContent=String(rows.length);
-    document.getElementById('core-clients').innerHTML=rows.length?rows.map(c=>'<tr><td><code>'+esc((c.id||'').slice(0,12))+'</code></td><td>'+esc(c.email||'—')+'</td><td>'+(c.enable?'فعال':'غیرفعال')+'</td><td><button class="btn btn-d btn-sm" onclick="deleteCoreClient('+JSON.stringify(c.id)+')">حذف از هسته</button></td></tr>').join(''):'<tr><td colspan="4">کاربری در Inbound انتخاب‌شده وجود ندارد.</td></tr>';
+    document.getElementById('core-clients').innerHTML=rows.length?rows.map(c=>'<tr><td><code>'+esc((c.id||'').slice(0,12))+'</code></td><td>'+esc(c.email||'—')+'</td><td>'+(c.enable?'فعال':'غیرفعال')+'</td><td><button class="btn btn-d btn-sm" onclick="deleteCoreClient(\''+esc(c.id||'')+'\')">حذف از هسته</button></td></tr>').join(''):'<tr><td colspan="4">کاربری در Inbound انتخاب‌شده وجود ندارد.</td></tr>';
   }catch(e){
     state.textContent='قطع / تنظیم‌نشده'; state.className='badge bg-red';
     api.textContent='تأیید نشد'; document.getElementById('core-detail').textContent=e.message;
@@ -2170,6 +2170,7 @@ document.getElementById('open-sb').addEventListener('click',openSb);
 document.getElementById('close-sb').addEventListener('click',closeSb);
 overlay.addEventListener('click',closeSb);
 function navTo(name){
+  if(name==='core')loadCore();
   if(!name)return;
   document.querySelectorAll('.nav-it:not(.nav-locked)').forEach(n=>n.classList.toggle('on',n.dataset.pg===name));
   document.querySelectorAll('.pg').forEach(p=>p.classList.toggle('on',p.id==='pg-'+name));
