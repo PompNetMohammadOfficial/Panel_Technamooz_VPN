@@ -50,6 +50,17 @@ class LockedMenuTests(unittest.TestCase):
         self.assertNotIn('value="POMP NET MOHAMMAD"', self.pages)
         self.assertNotIn("POMP NET Team", self.pages)
 
+    def test_brand_uses_animated_red_heartbeat(self):
+        self.assertIn("@keyframes pomp-heartbeat", self.pages)
+        self.assertIn("color: #ef233c", self.pages)
+        emblem = (Path(__file__).resolve().parents[1] / "assets" / "pomp-net-mohammad-emblem.svg").read_text(encoding="utf-8")
+        self.assertIn("POMP NET MOHAMMAD", emblem)
+        self.assertIn("#ef233c", emblem)
+        self.assertNotIn("MOHAMMAD AMIR", emblem)
+        heartbeat = (Path(__file__).resolve().parents[1] / "assets" / "heartbeat.svg").read_text(encoding="utf-8")
+        self.assertIn("animate", heartbeat)
+        self.assertIn("#ef233c", heartbeat)
+
     def test_generated_profile_has_no_unrelated_public_brand_links(self):
         from main import generate_clash_meta_yaml
         output = generate_clash_meta_yaml([], "example.invalid")
