@@ -29,8 +29,8 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
       --text-muted: #64748b;
-      --accent: #ef233c;
-      --accent-hover: #d90429;
+      --accent: #37BBFE;
+      --accent-hover: #6f2cff;
       --accent-soft: rgba(239, 35, 60, 0.12);
       --accent-glow: 0 0 25px rgba(239, 35, 60, 0.35);
       --input-bg: rgba(8, 8, 12, 0.6);
@@ -47,8 +47,8 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       --text-main: #0f172a;
       --text-sub: #475569;
       --text-muted: #94a3b8;
-      --accent: #7209b7;
-      --accent-hover: #560bad;
+      --accent: #6f2cff;
+      --accent-hover: #5420bd;
       --accent-soft: rgba(114, 9, 183, 0.1);
       --accent-glow: 0 0 25px rgba(114, 9, 183, 0.25);
       --input-bg: rgba(255, 255, 255, 0.9);
@@ -347,7 +347,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       padding: 14px;
       border-radius: 12px;
       border: none;
-      background: linear-gradient(135deg, #ef233c, #d90429);
+      background: linear-gradient(135deg, #37BBFE, #6f2cff);
       color: #fff;
       font-family: inherit;
       font-size: 14.5px;
