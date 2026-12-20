@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import os
 from typing import Any
+from urllib.parse import quote
 
 import httpx
 
@@ -150,3 +151,13 @@ def adapter_configured() -> bool:
         os.environ.get(key, "").strip()
         for key in ("XUI_BASE_URL", "XUI_USERNAME", "XUI_PASSWORD", "XUI_INBOUND_ID")
     )
+
+
+def subscription_url(sub_id: str) -> str | None:
+    """Build a real 3x-ui subscription URL from an explicitly configured template."""
+    template = os.environ.get("XUI_SUB_URL_TEMPLATE", "").strip()
+    if not template or "{sub_id}" not in template or not sub_id:
+        return None
+    if not template.startswith(("https://", "http://")):
+        raise XUIError("XUI_SUB_URL_TEMPLATE must be an absolute http(s) URL")
+    return template.replace("{sub_id}", quote(sub_id, safe=""))
