@@ -1004,6 +1004,8 @@ def _core_link_view(client: dict, meta: dict | None, request: Request, traffic: 
     view = {
         **meta, "uuid": uid, "label": label,
         "active": bool(client.get("enable", False)),
+        "protocol": os.environ.get("POMP_CORE_PROTOCOL", "vless-ws"),
+        "port": int(os.environ.get("POMP_CORE_PORT", "443") or 443),
         "expired": bool(expiry and expiry <= int(time.time() * 1000)),
         "expires_at": _core_expiry_text(expiry),
         "limit_bytes": total, "used_bytes": int((traffic or {}).get("used_bytes", 0) or 0),
@@ -1117,6 +1119,10 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
         await client.close()
         raise HTTPException(status_code=422, detail="نام سرویس الزامی است")
     try:
+        requested_protocol = str(body.get("protocol") or os.environ.get("POMP_CORE_PROTOCOL", "vless-ws"))
+        actual_protocol = os.environ.get("POMP_CORE_PROTOCOL", "vless-ws")
+        if requested_protocol != actual_protocol:
+            raise HTTPException(status_code=409, detail="پروتکل انتخاب‌شده با Inbound واقعی هسته یکسان نیست؛ ابتدا Inbound متناظر را انتخاب کنید")
         limit_value = max(0, float(body.get("limit_value", body.get("total_gb", 0)) or 0))
         limit_unit = str(body.get("limit_unit", "GB") or "GB")
         total_bytes = parse_size_to_bytes(limit_value, limit_unit)
@@ -1441,7 +1447,8 @@ async def core_get_connections(_=Depends(require_auth)):
                 "label": str(LINKS.get(str(row.get("id") or ""), {}).get("label") or email),
                 "ip": ips[-1] if ips else "نامشخص",
                 "ips": ips, "transport": str(inbound.get("protocol") or "unknown"),
-                "connected_at": connected_at, "bytes": None, "bytes_fmt": "نامشخص",
+                "connected_at": None, "last_seen_at": connected_at,
+                "bytes": None, "bytes_fmt": "نامشخص",
                 "source": "core",
             })
         return {"count": len(items), "connections": items, "source": "core"}
