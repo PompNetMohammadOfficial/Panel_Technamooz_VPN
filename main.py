@@ -904,9 +904,34 @@ async def readiness():
                 "status": "not_ready", "app": APP_NAME,
                 "reason": "configured_inbound_not_found",
             })
+        sub_template = os.environ.get("XUI_SUB_URL_TEMPLATE", "").strip()
+        if not sub_template or "{sub_id}" not in sub_template or not sub_template.startswith(("https://", "http://")):
+            return JSONResponse(status_code=503, content={
+                "status": "not_ready", "app": APP_NAME,
+                "reason": "public_subscription_template_not_configured",
+            })
+        protocol_network = {
+            "vless-ws": ("vless", "ws"),
+            "xhttp-stream-up": ("vless", "xhttp"),
+            "trojan-ws": ("trojan", "ws"),
+        }
+        wanted_protocol = os.environ.get("POMP_CORE_PROTOCOL", "vless-ws")
+        wanted = protocol_network.get(wanted_protocol)
+        matching = any(
+            str(item.get("protocol") or "") == wanted[0]
+            and bool(item.get("enable", False))
+            and str((json.loads(item.get("streamSettings") or "{}")).get("network") or "") == wanted[1]
+            for item in inbounds
+        ) if wanted else False
+        if not matching:
+            return JSONResponse(status_code=503, content={
+                "status": "not_ready", "app": APP_NAME,
+                "reason": "no_enabled_inbound_for_default_protocol",
+            })
         return {
             "status": "ready", "app": APP_NAME,
             "core": "connected", "inbound_id": inbound_id,
+            "protocol": wanted_protocol, "subscription_template": "configured",
             "storage": "writable",
         }
     except Exception as exc:
