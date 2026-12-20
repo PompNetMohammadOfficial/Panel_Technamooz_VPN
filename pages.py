@@ -29,10 +29,10 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       --text-main: #f8fafc;
       --text-sub: #94a3b8;
       --text-muted: #64748b;
-      --accent: #ef233c;
-      --accent-hover: #d90429;
-      --accent-soft: rgba(239, 35, 60, 0.12);
-      --accent-glow: 0 0 25px rgba(239, 35, 60, 0.35);
+      --accent: #37BBFE;
+      --accent-hover: #6f2cff;
+      --accent-soft: rgba(55, 187, 254, 0.12);
+      --accent-glow: 0 0 25px rgba(55, 187, 254, 0.35);
       --input-bg: rgba(8, 8, 12, 0.6);
       --input-border: rgba(255, 255, 255, 0.12);
       --glass-line: rgba(255, 255, 255, 0.08);
@@ -40,20 +40,20 @@ LOGIN_HTML = r"""<!DOCTYPE html>
     
     [data-theme="light"] {
       --bg: #f8fafc;
-      --bg-radial: radial-gradient(ellipse 90% 70% at 50% -10%, rgba(114, 9, 183, 0.08), transparent 70%), radial-gradient(ellipse 70% 50% at 10% 100%, rgba(225, 29, 72, 0.06), transparent 60%);
+      --bg-radial: radial-gradient(ellipse 90% 70% at 50% -10%, rgba(111, 44, 255, 0.08), transparent 70%), radial-gradient(ellipse 70% 50% at 10% 100%, rgba(225, 29, 72, 0.06), transparent 60%);
       --card-bg: rgba(255, 255, 255, 0.84);
-      --card-border: rgba(114, 9, 183, 0.14);
-      --card-border-glow: rgba(114, 9, 183, 0.35);
+      --card-border: rgba(111, 44, 255, 0.14);
+      --card-border-glow: rgba(111, 44, 255, 0.35);
       --text-main: #0f172a;
       --text-sub: #475569;
       --text-muted: #94a3b8;
-      --accent: #7209b7;
-      --accent-hover: #560bad;
-      --accent-soft: rgba(114, 9, 183, 0.1);
-      --accent-glow: 0 0 25px rgba(114, 9, 183, 0.25);
+      --accent: #6f2cff;
+      --accent-hover: #5420bd;
+      --accent-soft: rgba(111, 44, 255, 0.1);
+      --accent-glow: 0 0 25px rgba(111, 44, 255, 0.25);
       --input-bg: rgba(255, 255, 255, 0.9);
-      --input-border: rgba(114, 9, 183, 0.2);
-      --glass-line: rgba(114, 9, 183, 0.12);
+      --input-border: rgba(111, 44, 255, 0.2);
+      --glass-line: rgba(111, 44, 255, 0.12);
     }
 
     body {
@@ -306,7 +306,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       letter-spacing: 0.25em;
       text-align: center;
       color: #fff;
-      background: linear-gradient(135deg, rgba(239, 35, 60, 0.35), rgba(30, 30, 45, 0.8));
+      background: linear-gradient(135deg, rgba(55, 187, 254, 0.35), rgba(30, 30, 45, 0.8));
       border: 1px solid var(--card-border-glow);
       border-radius: 12px;
       user-select: none;
@@ -347,7 +347,7 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       padding: 14px;
       border-radius: 12px;
       border: none;
-      background: linear-gradient(135deg, #ef233c, #d90429);
+      background: linear-gradient(135deg, #37BBFE, #6f2cff);
       color: #fff;
       font-family: inherit;
       font-size: 14.5px;
@@ -357,12 +357,12 @@ LOGIN_HTML = r"""<!DOCTYPE html>
       align-items: center;
       justify-content: center;
       gap: 8px;
-      box-shadow: 0 4px 20px rgba(239, 35, 60, 0.4);
+      box-shadow: 0 4px 20px rgba(55, 187, 254, 0.4);
       transition: all 0.2s ease;
       margin-top: 10px;
     }
     .submit-btn:hover {
-      box-shadow: 0 6px 28px rgba(239, 35, 60, 0.55);
+      box-shadow: 0 6px 28px rgba(55, 187, 254, 0.55);
       transform: translateY(-1px);
     }
     .submit-btn:disabled {
