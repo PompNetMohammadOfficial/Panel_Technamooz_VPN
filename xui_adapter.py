@@ -145,6 +145,29 @@ class XUIClient:
             raise XUIError("3x-ui returned no traffic record for this client")
         return item
 
+    async def update_client(self, inbound_id: int, client: dict[str, Any]) -> None:
+        """Replace one existing client using the native 3x-ui updateClient API."""
+        client_uuid = str(client.get("id") or "").strip()
+        if inbound_id <= 0 or not client_uuid or not client.get("email"):
+            raise ValueError("inbound_id and a complete client record are required")
+        await self._ensure_login()
+        settings = json.dumps({"clients": [client]}, separators=(",", ":"))
+        await self._json_request(
+            "POST",
+            f"panel/api/inbounds/updateClient/{quote(client_uuid, safe='')}",
+            json={"id": inbound_id, "settings": settings},
+        )
+
+    async def reset_client_traffic(self, inbound_id: int, email: str) -> None:
+        """Reset a client's traffic counters through the core API."""
+        if inbound_id <= 0 or not email:
+            raise ValueError("inbound_id and email are required")
+        await self._ensure_login()
+        await self._json_request(
+            "POST",
+            f"panel/api/inbounds/{inbound_id}/resetClientTraffic/{quote(email, safe='')}",
+        )
+
 
 def adapter_configured() -> bool:
     return all(
