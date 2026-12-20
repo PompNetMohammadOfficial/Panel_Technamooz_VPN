@@ -86,31 +86,62 @@ app.add_middleware(
 )
 
 
+def decode_persisted_state(raw: str) -> dict:
+    """Parse and validate persisted data before mutating live in-memory state."""
+    data = json.loads(raw)
+    if not isinstance(data, dict):
+        raise ValueError("state root must be a JSON object")
+
+    links = data.get("links", {})
+    subs = data.get("subs", {})
+    telegram = data.get("telegram", {})
+    if not isinstance(links, dict):
+        raise ValueError("state.links must be a JSON object")
+    if not isinstance(subs, dict):
+        raise ValueError("state.subs must be a JSON object")
+    if not isinstance(telegram, dict):
+        raise ValueError("state.telegram must be a JSON object")
+    if any(not isinstance(item, dict) for item in links.values()):
+        raise ValueError("every state.links entry must be a JSON object")
+    if any(not isinstance(item, dict) for item in subs.values()):
+        raise ValueError("every state.subs entry must be a JSON object")
+    return data
+
+
 async def load_state():
     global LINKS, AUTH, SUBS
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    if not DATA_FILE.exists():
+        logger.info("No persisted state found; a new installation will be initialized")
+        return
+
     try:
-        DATA_DIR.mkdir(parents=True, exist_ok=True)
-        if DATA_FILE.exists():
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                raw = f.read()
-            data = json.loads(raw)
-            loaded_links = data.get("links", {})
-            loaded_subs = data.get("subs", {})
-            BOT_SETTINGS.update(data.get("telegram", {}))
+        raw = DATA_FILE.read_text(encoding="utf-8")
+        data = decode_persisted_state(raw)
+    except Exception as exc:
+        # Never continue with empty in-memory data when a persistent file exists
+        # but cannot be read. A later save could otherwise overwrite user data.
+        logger.exception("Persisted state is unreadable; refusing unsafe startup")
+        raise RuntimeError(
+            f"Persisted state at {DATA_FILE} is unreadable; preserve the file and restore a valid backup"
+        ) from exc
 
-            for item in loaded_links.values():
-                if item.get("protocol") == "xhttp-stream-one":
-                    item["protocol"] = "xhttp-stream-up"
+    loaded_links = data.get("links", {})
+    loaded_subs = data.get("subs", {})
+    loaded_telegram = data.get("telegram", {})
 
-            LINKS.update(loaded_links)
-            SUBS.update(loaded_subs)
-            if "password_hash" in data:
-                AUTH["password_hash"] = data["password_hash"]
-            if data.get("username"):
-                AUTH["username"] = str(data["username"]).strip()
-            logger.info(f"Loaded state: {len(LINKS)} links, {len(SUBS)} subs")
-    except Exception as e:
-        logger.warning(f"Could not load state: {e}")
+    for item in loaded_links.values():
+        if item.get("protocol") == "xhttp-stream-one":
+            item["protocol"] = "xhttp-stream-up"
+
+    LINKS.update(loaded_links)
+    SUBS.update(loaded_subs)
+    BOT_SETTINGS.update(loaded_telegram)
+    if "password_hash" in data:
+        AUTH["password_hash"] = data["password_hash"]
+    if data.get("username"):
+        AUTH["username"] = str(data["username"]).strip()
+    logger.info(f"Loaded state: {len(LINKS)} links, {len(SUBS)} subs")
 
 
 async def save_state():
@@ -128,9 +159,12 @@ async def save_state():
             tmp = DATA_FILE.with_suffix(".tmp")
             with open(tmp, "w", encoding="utf-8") as f:
                 f.write(json.dumps(data, ensure_ascii=False, indent=2))
+                f.flush()
+                os.fsync(f.fileno())
             tmp.replace(DATA_FILE)
-        except Exception as e:
-            logger.warning(f"Could not save state: {e}")
+        except Exception as exc:
+            logger.exception("Could not persist panel state")
+            raise RuntimeError(f"Panel state could not be saved to {DATA_FILE}") from exc
 
 
 # ── In-memory state ───────────────────────────────────────────────────────────
