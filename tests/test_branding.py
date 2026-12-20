@@ -19,11 +19,21 @@ class BrandingTests(unittest.TestCase):
         name = config_display_name({"label": "طلایی Customer"})
         self.assertIn("PREMIUM", name)
 
+    def test_generated_remarks_use_pompnet_heart_brand(self):
+        name = config_display_name({"label": "Customer", "plan": "vip"})
+        self.assertIn("POMP NET MOHAMMAD ❤️ • VIP", name)
+
 
 class LockedMenuTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.pages = (Path(__file__).resolve().parents[1] / "pages.py").read_text(encoding="utf-8")
+
+    def test_login_uses_persian_pompnet_welcome_and_premium_config_names(self):
+        self.assertIn("سلام، به پنل اختصاصی POMP NET MOHAMMAD خوش آمدید", self.pages)
+        self.assertIn("localStorage.getItem('pompnet_lang') || 'fa'", self.pages)
+        self.assertIn("❤️ POMP NET MOHAMMAD · VIP", self.pages)
+        self.assertIn("👑 POMP NET MOHAMMAD · PREMIUM", self.pages)
 
     def test_news_and_card_number_are_locked(self):
         self.assertIn('nav-it nav-locked', self.pages)
