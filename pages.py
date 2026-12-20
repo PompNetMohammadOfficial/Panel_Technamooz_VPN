@@ -3096,7 +3096,7 @@ function protoChip(p){{
 
 function showQR(label,link){{
   document.getElementById('qr-label').textContent=label;
-  document.getElementById('qr-img').src='https://api.qrserver.com/v1/create-qr-code/?size=260x260&data='+encodeURIComponent(link);
+  document.getElementById('qr-img').src='/api/qr?data='+encodeURIComponent(link);
   document.getElementById('qr-modal').classList.add('open');
 }}
 
