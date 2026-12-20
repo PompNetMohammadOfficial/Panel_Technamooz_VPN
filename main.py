@@ -929,6 +929,409 @@ async def restore_backup(request: Request, _=Depends(require_auth)):
     return {"ok": True, "links_restored": len(LINKS), "subs_restored": len(SUBS)}
 
 
+
+# ── POMP NET core-backed management (registered before legacy compatibility routes) ──
+# The configured 3x-ui inbound is the sole source of truth for client UUIDs,
+# enablement, quotas, expiry and subscription tokens. Jinx state stores group
+# metadata only; legacy local client records are retained for backup/rollback.
+def _core_inbound_id() -> int:
+    try:
+        value = int(os.environ.get("XUI_INBOUND_ID", ""))
+    except (TypeError, ValueError):
+        value = 0
+    if value <= 0 or not adapter_configured():
+        raise HTTPException(status_code=503, detail="اتصال هستهٔ اصلی تنظیم نشده است")
+    return value
+
+
+async def _core_snapshot():
+    inbound_id = _core_inbound_id()
+    client = XUIClient.from_env()
+    try:
+        inbounds = await client.list_inbounds()
+        inbound = next((x for x in inbounds if int(x.get("id", 0) or 0) == inbound_id), None)
+        if inbound is None:
+            raise HTTPException(status_code=404, detail="ورودی تنظیم‌شده در هسته پیدا نشد")
+        try:
+            settings = json.loads(inbound.get("settings") or "{}")
+        except (TypeError, ValueError) as exc:
+            raise HTTPException(status_code=502, detail="تنظیمات ورودی هسته نامعتبر است") from exc
+        rows = settings.get("clients", []) if isinstance(settings, dict) else []
+        if not isinstance(rows, list):
+            raise HTTPException(status_code=502, detail="فهرست کاربران هسته نامعتبر است")
+        return client, inbound_id, inbound, [dict(x) for x in rows if isinstance(x, dict)]
+    except Exception:
+        await client.close()
+        raise
+
+
+def _core_expiry_text(ms: int) -> str | None:
+    if not ms:
+        return None
+    return datetime.fromtimestamp(ms / 1000, IRAN_TZ).isoformat()
+
+
+def _core_link_view(client: dict, meta: dict | None, request: Request) -> dict:
+    uid = str(client.get("id") or "")
+    meta = meta or {}
+    total = int(client.get("totalGB", 0) or 0)
+    expiry = int(client.get("expiryTime", 0) or 0)
+    sub = subscription_url(str(client.get("subId") or ""))
+    host = get_host(request)
+    label = str(meta.get("label") or client.get("email") or "POMP NET MOHAMMAD")
+    view = {
+        **meta, "uuid": uid, "label": label,
+        "active": bool(client.get("enable", False)),
+        "expired": bool(expiry and expiry <= int(time.time() * 1000)),
+        "expires_at": _core_expiry_text(expiry),
+        "limit_bytes": total, "used_bytes": 0,
+        "ip_limit": int(client.get("limitIp", 0) or 0),
+        "email": client.get("email"), "sub_id": client.get("subId") or "",
+        "subscription_url": sub, "sub_url": sub,
+        "vless_link": sub, "clash_url": None, "singbox_url": None,
+        "core": "3x-ui",
+    }
+    return view
+
+
+async def _core_fetch_subscription(sub_ids: list[str]) -> str:
+    urls = [subscription_url(x) for x in sub_ids if x]
+    if not urls or any(not x for x in urls):
+        raise HTTPException(status_code=503, detail="لینک اشتراک واقعی هسته تنظیم نشده است")
+    # Only configured subscription URLs are fetched; no user-controlled URL is accepted.
+    chunks = []
+    try:
+        async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as session:
+            for url in urls:
+                response = await session.get(url)
+                response.raise_for_status()
+                raw = response.text.strip()
+                try:
+                    decoded = base64.b64decode(raw + "=" * (-len(raw) % 4), validate=False).decode()
+                    if "://" in decoded:
+                        raw = decoded
+                except Exception:
+                    pass
+                chunks.extend(line.strip() for line in raw.splitlines() if "://" in line)
+    except httpx.HTTPError as exc:
+        logger.warning("Core subscription fetch failed: %s", exc)
+        raise HTTPException(status_code=502, detail="دریافت اشتراک از هسته ناموفق بود") from exc
+    if not chunks:
+        raise HTTPException(status_code=502, detail="هسته اشتراک معتبر برنگرداند")
+    return base64.b64encode("\n".join(chunks).encode()).decode()
+
+
+@app.get("/sub/{uuid}")
+@app.get("/sub/{uuid}/clash")
+@app.get("/sub/{uuid}/singbox")
+async def core_subscription_single(uuid: str, request: Request):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        item = next((x for x in clients if str(x.get("id")) == uuid), None)
+        if not item or not item.get("enable", False):
+            raise HTTPException(status_code=404, detail="سرویس فعال در هسته پیدا نشد")
+        if request.url.path.endswith(("/clash", "/singbox")) or request.query_params.get("format") in {"clash", "singbox"}:
+            raise HTTPException(status_code=501, detail="این خروجی هنوز از هستهٔ واقعی پشتیبانی نمی‌شود")
+        payload = await _core_fetch_subscription([str(item.get("subId") or "")])
+        return Response(payload, media_type="text/plain", headers={
+            "profile-title": quote(str(item.get("email") or "POMP NET MOHAMMAD")),
+            "profile-update-interval": "12",
+            "support-url": os.environ.get("SUPPORT_URL", ""),
+        })
+    finally:
+        await client.close()
+
+
+@app.get("/sub-group/{uuid_key}")
+@app.get("/sub-group/{uuid_key}/clash")
+@app.get("/sub-group/{uuid_key}/singbox")
+async def core_subscription_group(uuid_key: str, request: Request):
+    async with SUBS_LOCK:
+        group = next((dict(x) for x in SUBS.values() if x.get("uuid_key") == uuid_key), None)
+    if not group:
+        raise HTTPException(status_code=404, detail="گروه اشتراک پیدا نشد")
+    if group.get("password_hash") and not verify_password(request.query_params.get("pw", ""), group["password_hash"]):
+        raise HTTPException(status_code=403, detail="رمز اشتراک نادرست است")
+    if request.url.path.endswith(("/clash", "/singbox")) or request.query_params.get("format") in {"clash", "singbox"}:
+        raise HTTPException(status_code=501, detail="این فرمت هنوز به خروجی واقعی هسته متصل نشده است")
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        wanted = set(str(x) for x in group.get("link_ids", []))
+        sub_ids = [str(x.get("subId") or "") for x in clients if str(x.get("id")) in wanted and x.get("enable", False)]
+        payload = await _core_fetch_subscription(sub_ids)
+        return Response(payload, media_type="text/plain", headers={"profile-title": quote(group.get("name", "POMP NET MOHAMMAD"))})
+    finally:
+        await client.close()
+
+
+@app.get("/sub-all")
+async def core_subscription_all(request: Request, _=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        ids = [str(x.get("subId") or "") for x in clients if x.get("enable", False)]
+        payload = await _core_fetch_subscription(ids)
+        return Response(payload, media_type="text/plain")
+    finally:
+        await client.close()
+
+
+@app.post("/api/links")
+async def core_create_link(request: Request, _=Depends(require_auth)):
+    body = await request.json()
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="بدنه درخواست نامعتبر است")
+    client, inbound_id, inbound, existing = await _core_snapshot()
+    uid = generate_uuid()
+    email = "pomp-" + uid[:8]
+    label = str(body.get("label") or "POMP NET MOHAMMAD VIP").strip()[:64]
+    if not label:
+        await client.close()
+        raise HTTPException(status_code=422, detail="نام سرویس الزامی است")
+    try:
+        total_gb = max(0, int(body.get("limit_value", body.get("total_gb", 0)) or 0))
+        expiry_days = max(0, int(float(body.get("expires_days", 0) or 0)))
+        expiry_ms = int((time.time() + expiry_days * 86400) * 1000) if expiry_days else 0
+        sub_id = secrets.token_urlsafe(12)
+        sub_url = subscription_url(sub_id)
+        if not sub_url:
+            raise HTTPException(status_code=503, detail="XUI_SUB_URL_TEMPLATE تنظیم نشده است")
+        await client.add_client(
+            inbound_id, client_uuid=uid, email=email, total_gb=total_gb,
+            expiry_time_ms=expiry_ms, limit_ip=max(0, int(body.get("ip_limit", 0) or 0)),
+            flow=str(body.get("flow") or ""), sub_id=sub_id,
+        )
+        metadata = {
+            "label": label, "note": str(body.get("note") or "")[:500],
+            "plan": str(body.get("plan") or "vip"), "created_at": datetime.now().isoformat(),
+        }
+        async with LINKS_LOCK:
+            LINKS[uid] = metadata
+        await save_state()
+        log_activity("create", f"سرویس {label} در هسته اصلی ساخته شد", "ok")
+        return {"uuid": uid, "link": _core_link_view(
+            {"id": uid, "email": email, "enable": True, "totalGB": total_gb * 1024**3,
+             "expiryTime": expiry_ms, "limitIp": int(body.get("ip_limit", 0) or 0), "subId": sub_id},
+            metadata, request), "sub_url": sub_url, "subscription_url": sub_url}
+    except HTTPException:
+        raise
+    except (XUIError, ValueError, RuntimeError) as exc:
+        logger.warning("Core-backed link create failed: %s", exc)
+        raise HTTPException(status_code=502, detail="هسته ساخت سرویس را تأیید نکرد") from exc
+    finally:
+        await client.close()
+
+
+@app.get("/api/links")
+async def core_list_links(request: Request, _=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        async with LINKS_LOCK:
+            metadata = {k: dict(v) for k, v in LINKS.items()}
+        result = [_core_link_view(row, metadata.get(str(row.get("id"))), request) for row in clients]
+        return {"links": result, "source": "core"}
+    finally:
+        await client.close()
+
+
+@app.patch("/api/links/{uid}")
+async def core_update_link(uid: str, request: Request, _=Depends(require_auth)):
+    body = await request.json()
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        row = next((dict(x) for x in clients if str(x.get("id")) == uid), None)
+        if row is None:
+            raise HTTPException(status_code=404, detail="سرویس در هسته پیدا نشد")
+        core_fields = {}
+        if "active" in body: core_fields["enable"] = bool(body["active"])
+        if "limit_value" in body:
+            value = max(0, int(float(body["limit_value"] or 0)))
+            unit = str(body.get("limit_unit", "GB")).upper()
+            core_fields["totalGB"] = value * (1024**3 if unit == "GB" else 1024**2 if unit == "MB" else 1)
+        if "expires_days" in body:
+            days = max(0, int(float(body["expires_days"] or 0)))
+            core_fields["expiryTime"] = int((time.time() + days * 86400) * 1000) if days else 0
+        if "ip_limit" in body: core_fields["limitIp"] = max(0, int(body["ip_limit"] or 0))
+        if core_fields:
+            row.update(core_fields)
+            await client.update_client(inbound_id, row)
+        async with LINKS_LOCK:
+            meta = LINKS.setdefault(uid, {})
+            for key in ("label", "note", "plan"):
+                if key in body: meta[key] = str(body[key])[:500]
+        await save_state()
+        return {"ok": True, "link": _core_link_view(row, LINKS.get(uid), request)}
+    except (XUIError, ValueError, RuntimeError) as exc:
+        raise HTTPException(status_code=502, detail="هسته ویرایش سرویس را تأیید نکرد") from exc
+    finally:
+        await client.close()
+
+
+@app.post("/api/links/{uid}/renew")
+async def core_renew_link(uid: str, request: Request, _=Depends(require_auth)):
+    body = await request.json() if request.headers.get("content-type", "").split(";", 1)[0].lower() == "application/json" else {}
+    days = max(1, int(body.get("days", 30) or 30))
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        row = next((dict(x) for x in clients if str(x.get("id")) == uid), None)
+        if row is None: raise HTTPException(status_code=404, detail="سرویس پیدا نشد")
+        base = max(int(row.get("expiryTime", 0) or 0), int(time.time() * 1000))
+        row["expiryTime"] = base + days * 86400 * 1000
+        row["enable"] = True
+        await client.update_client(inbound_id, row)
+        if body.get("reset_usage"):
+            await client.reset_client_traffic(inbound_id, str(row.get("email") or ""))
+        return {"ok": True, "expires_at": _core_expiry_text(row["expiryTime"])}
+    except (XUIError, ValueError) as exc:
+        raise HTTPException(status_code=502, detail="تمدید در هسته تأیید نشد") from exc
+    finally:
+        await client.close()
+
+
+@app.post("/api/links/{uid}/reset")
+async def core_reset_link(uid: str, _=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        row = next((x for x in clients if str(x.get("id")) == uid), None)
+        if row is None: raise HTTPException(status_code=404, detail="سرویس پیدا نشد")
+        await client.reset_client_traffic(inbound_id, str(row.get("email") or ""))
+        return {"ok": True, "source": "core"}
+    except XUIError as exc:
+        raise HTTPException(status_code=502, detail="صفرکردن مصرف در هسته تأیید نشد") from exc
+    finally:
+        await client.close()
+
+
+@app.delete("/api/links/{uid}")
+async def core_delete_link(uid: str, _=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        if not any(str(x.get("id")) == uid for x in clients):
+            raise HTTPException(status_code=404, detail="سرویس در هسته پیدا نشد")
+        await client.delete_client(inbound_id, uid)
+        async with LINKS_LOCK: LINKS.pop(uid, None)
+        async with SUBS_LOCK:
+            for group in SUBS.values():
+                group["link_ids"] = [x for x in group.get("link_ids", []) if x != uid]
+        await save_state()
+        return {"ok": True, "source": "core"}
+    except XUIError as exc:
+        raise HTTPException(status_code=502, detail="حذف در هسته تأیید نشد") from exc
+    finally:
+        await client.close()
+
+
+@app.get("/api/links/export")
+async def core_export_links(request: Request, _=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        urls = [subscription_url(str(x.get("subId") or "")) for x in clients if x.get("enable", False)]
+        return {"count": len([x for x in urls if x]), "links": [x for x in urls if x], "source": "core"}
+    finally:
+        await client.close()
+
+
+@app.post("/api/subs")
+async def core_create_sub(request: Request, _=Depends(require_auth)):
+    body = await request.json()
+    name = str(body.get("name") or "گروه POMP NET").strip()[:60]
+    desc = str(body.get("desc") or "").strip()[:200]
+    password = str(body.get("password") or "").strip()
+    sid, group = await create_sub_group(name=name, desc=desc, password=password)
+    return {"ok": True, "sub_id": sid, "uuid_key": group["uuid_key"]}
+
+
+@app.get("/api/subs")
+async def core_list_subs(request: Request, _=Depends(require_auth)):
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        live = {str(x.get("id")): x for x in clients}
+        async with SUBS_LOCK: groups = [(k, dict(v)) for k, v in SUBS.items()]
+        host = get_host(request)
+        output = []
+        for sid, group in groups:
+            ids = [x for x in group.get("link_ids", []) if x in live]
+            safe = dict(group); safe.pop("password_hash", None)
+            safe.update({"sub_id": sid, "has_password": bool(group.get("password_hash")),
+                "public_url": f"https://{host}/p/{group.get('uuid_key')}",
+                "sub_url": f"https://{host}/sub-group/{group.get('uuid_key')}",
+                "links_count": len(ids),
+                "active_count": sum(1 for x in ids if live[x].get("enable", False))})
+            output.append(safe)
+        return {"subs": output, "source": "core"}
+    finally:
+        await client.close()
+
+
+@app.patch("/api/subs/{sub_id}")
+async def core_patch_sub(sub_id: str, request: Request, _=Depends(require_auth)):
+    body = await request.json()
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        live_ids = {str(x.get("id")) for x in clients}
+        requested = list(dict.fromkeys(str(x) for x in body.get("link_ids", []))) if "link_ids" in body else None
+        if requested is not None and any(x not in live_ids for x in requested):
+            raise HTTPException(status_code=400, detail="گروه فقط می‌تواند سرویس‌های موجود در هسته را داشته باشد")
+        async with SUBS_LOCK:
+            group = SUBS.get(sub_id)
+            if not group: raise HTTPException(status_code=404, detail="گروه پیدا نشد")
+            for key, limit in (("name", 60), ("desc", 200)):
+                if key in body: group[key] = str(body[key]).strip()[:limit]
+            if requested is not None: group["link_ids"] = requested
+        await save_state()
+        return {"ok": True, "sub": {k:v for k,v in group.items() if k != "password_hash"}}
+    finally:
+        await client.close()
+
+
+@app.post("/api/subs/{sub_id}/links")
+async def core_assign_link_to_sub(sub_id: str, request: Request, _=Depends(require_auth)):
+    body = await request.json()
+    uid = str(body.get("link_id") or "")
+    action = body.get("action", "add")
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        if not any(str(x.get("id")) == uid for x in clients):
+            raise HTTPException(status_code=404, detail="سرویس واقعی در هسته پیدا نشد")
+        async with SUBS_LOCK:
+            group = SUBS.get(sub_id)
+            if not group: raise HTTPException(status_code=404, detail="گروه پیدا نشد")
+            ids = group.setdefault("link_ids", [])
+            if action == "add" and uid not in ids: ids.append(uid)
+            elif action == "remove" and uid in ids: ids.remove(uid)
+        await save_state()
+        return {"ok": True}
+    finally:
+        await client.close()
+
+
+@app.get("/api/public/sub/{uuid_key}")
+async def core_public_sub_data(uuid_key: str, request: Request):
+    pw = request.query_params.get("p", request.query_params.get("pw", ""))
+    async with SUBS_LOCK:
+        group = next((dict(x) for x in SUBS.values() if x.get("uuid_key") == uuid_key), None)
+    if not group: raise HTTPException(status_code=404, detail="اشتراک پیدا نشد")
+    if group.get("password_hash") and not verify_password(pw, group["password_hash"]):
+        return {"locked": True, "name": group.get("name")}
+    client, inbound_id, inbound, clients = await _core_snapshot()
+    try:
+        wanted = set(str(x) for x in group.get("link_ids", []))
+        rows = [x for x in clients if str(x.get("id")) in wanted]
+        links = []
+        for row in rows:
+            meta = LINKS.get(str(row.get("id")), {})
+            url = subscription_url(str(row.get("subId") or ""))
+            links.append({"label": meta.get("label") or row.get("email"), "active": bool(row.get("enable", False)),
+                "sub_url": url, "vless_link": url, "subscription_url": url,
+                "protocol": row.get("flow") or "VLESS", "used_bytes": 0,
+                "limit_bytes": int(row.get("totalGB", 0) or 0)})
+        host = get_host(request)
+        return {"locked": False, "name": group.get("name"), "desc": group.get("desc"), "links": links,
+            "sub_url": f"https://{host}/sub-group/{uuid_key}",
+            "total_used": 0, "total_limit": sum(x["limit_bytes"] for x in links)}
+    finally:
+        await client.close()
+
+
 # ── Subscriptions ─────────────────────────────────────────────────────────────
 @app.get("/sub/{uuid}")
 @app.get("/sub/{uuid}/clash")
