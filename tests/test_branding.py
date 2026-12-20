@@ -54,7 +54,6 @@ class LockedMenuTests(unittest.TestCase):
         for legacy_name in ("technamooz", "genix", "jinx", "nahan", "3x-ui", "x-ui", "amirparsa"):
             self.assertNotIn(legacy_name, self.pages.lower())
         self.assertIn("POMP NET MOHAMMAD · Premium Service Management", self.pages)
-        self.assertIn("POMP NET MOHAMMAD · Customized", self.pages) if False else None
         self.assertIn("Customized &amp; maintained by <strong>POMP NET MOHAMMAD</strong>", self.pages)
         self.assertIn("سفارشی‌سازی و پشتیبانی توسط <strong>POMP NET MOHAMMAD</strong>", self.pages)
         self.assertIn('<span class="mob-title">POMP NET MOHAMMAD', self.pages)
