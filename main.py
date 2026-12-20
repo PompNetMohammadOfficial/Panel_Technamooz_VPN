@@ -925,24 +925,77 @@ def _core_inbound_id() -> int:
 
 
 async def _core_snapshot():
+    """Read clients from every inbound; keep the configured inbound for new client creation."""
     inbound_id = _core_inbound_id()
     client = XUIClient.from_env()
     try:
         inbounds = await client.list_inbounds()
-        inbound = next((x for x in inbounds if int(x.get("id", 0) or 0) == inbound_id), None)
-        if inbound is None:
-            raise HTTPException(status_code=404, detail="ورودی تنظیم‌شده در هسته پیدا نشد")
-        try:
-            settings = json.loads(inbound.get("settings") or "{}")
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail="تنظیمات ورودی هسته نامعتبر است") from exc
-        rows = settings.get("clients", []) if isinstance(settings, dict) else []
-        if not isinstance(rows, list):
-            raise HTTPException(status_code=502, detail="فهرست کاربران هسته نامعتبر است")
-        return client, inbound_id, inbound, [dict(x) for x in rows if isinstance(x, dict)]
+        selected = next((x for x in inbounds if int(x.get("id", 0) or 0) == inbound_id), None)
+        if selected is None:
+            raise HTTPException(status_code=404, detail="ورودی پیش‌فرض هسته پیدا نشد")
+        merged = {}
+        for inbound_item in inbounds:
+            current_id = int(inbound_item.get("id", 0) or 0)
+            raw_settings = inbound_item.get("settings") or "{}"
+            try:
+                settings = raw_settings if isinstance(raw_settings, dict) else json.loads(raw_settings)
+            except (TypeError, ValueError) as exc:
+                raise HTTPException(status_code=502, detail=f"تنظیمات ورودی {current_id} نامعتبر است") from exc
+            rows = settings.get("clients", []) if isinstance(settings, dict) else []
+            if not isinstance(rows, list):
+                raise HTTPException(status_code=502, detail=f"فهرست کاربران ورودی {current_id} نامعتبر است")
+            try:
+                stream = json.loads(inbound_item.get("streamSettings") or "{}")
+            except (TypeError, ValueError):
+                stream = {}
+            network = str(stream.get("network") or "")
+            protocol = str(inbound_item.get("protocol") or "")
+            public_port = int(inbound_item.get("port", 0) or 0)
+            proxies = stream.get("externalProxy") or []
+            if proxies and isinstance(proxies[0], dict):
+                public_port = int(proxies[0].get("port") or public_port or 443)
+            pomp_protocol = (
+                "vless-ws" if protocol == "vless" and network == "ws" else
+                "xhttp-stream-up" if protocol == "vless" and network == "xhttp" else
+                "trojan-ws" if protocol == "trojan" and network == "ws" else
+                f"{protocol}-{network}".strip("-")
+            )
+            for source in rows:
+                if not isinstance(source, dict) or not source.get("id"):
+                    continue
+                uid = str(source["id"])
+                if uid not in merged:
+                    row = dict(source)
+                    row["_inbound_ids"] = [current_id]
+                    row["_inbound_protocol"] = protocol
+                    row["_inbound_network"] = network
+                    row["_pomp_protocol"] = pomp_protocol
+                    row["_public_port"] = public_port or 443
+                    merged[uid] = row
+                else:
+                    if current_id not in merged[uid]["_inbound_ids"]:
+                        merged[uid]["_inbound_ids"].append(current_id)
+        return client, inbound_id, selected, list(merged.values())
     except Exception:
         await client.close()
         raise
+
+
+def _core_target_inbound_ids(row: dict, fallback: int) -> list[int]:
+    values = row.get("_inbound_ids") or [fallback]
+    result = []
+    for value in values:
+        try:
+            parsed = int(value)
+            if parsed > 0 and parsed not in result:
+                result.append(parsed)
+        except (TypeError, ValueError):
+            continue
+    return result or [fallback]
+
+
+def _core_native_client(row: dict) -> dict:
+    return {key: value for key, value in row.items() if not key.startswith("_")}
 
 
 def _core_expiry_text(ms: int) -> str | None:
@@ -983,8 +1036,8 @@ def _core_link_view(client: dict, meta: dict | None, request: Request, traffic: 
     view = {
         **meta, "uuid": uid, "label": label,
         "active": bool(client.get("enable", False)),
-        "protocol": os.environ.get("POMP_CORE_PROTOCOL", "vless-ws"),
-        "port": int(os.environ.get("POMP_CORE_PORT", "443") or 443),
+        "protocol": str(client.get("_pomp_protocol") or os.environ.get("POMP_CORE_PROTOCOL", "vless-ws")),
+        "port": int(client.get("_public_port") or os.environ.get("POMP_CORE_PORT", "443") or 443),
         "expired": bool(expiry and expiry <= int(time.time() * 1000)),
         "expires_at": _core_expiry_text(expiry),
         "limit_bytes": total, "used_bytes": int((traffic or {}).get("used_bytes", 0) or 0),
@@ -1173,9 +1226,9 @@ async def core_update_link(uid: str, request: Request, _=Depends(require_auth)):
         if "ip_limit" in body: core_fields["limitIp"] = max(0, int(body["ip_limit"] or 0))
         if core_fields:
             row.update(core_fields)
-            await client.update_client(inbound_id, row)
+            await asyncio.gather(*(client.update_client(target_id, _core_native_client(row)) for target_id in _core_target_inbound_ids(row, inbound_id)))
         if body.get("reset_usage"):
-            await client.reset_client_traffic(inbound_id, str(row.get("email") or ""))
+            await asyncio.gather(*(client.reset_client_traffic(target_id, str(row.get("email") or "")) for target_id in _core_target_inbound_ids(row, inbound_id)))
         async with LINKS_LOCK:
             meta = LINKS.setdefault(uid, {})
             for key in ("label", "note", "plan"):
@@ -1230,7 +1283,7 @@ async def core_delete_link(uid: str, _=Depends(require_auth)):
     try:
         if not any(str(x.get("id")) == uid for x in clients):
             raise HTTPException(status_code=404, detail="سرویس در هسته پیدا نشد")
-        await client.delete_client(inbound_id, uid)
+        await asyncio.gather(*(client.delete_client(target_id, uid) for target_id in _core_target_inbound_ids(next(x for x in clients if str(x.get("id")) == uid), inbound_id)))
         async with LINKS_LOCK: LINKS.pop(uid, None)
         async with SUBS_LOCK:
             for group in SUBS.values():
@@ -1425,7 +1478,7 @@ async def core_get_connections(_=Depends(require_auth)):
                 "conn_id": email, "uuid": str(row.get("id") or ""),
                 "label": str(LINKS.get(str(row.get("id") or ""), {}).get("label") or email),
                 "ip": ips[-1] if ips else "نامشخص",
-                "ips": ips, "transport": str(inbound.get("protocol") or "unknown"),
+                "ips": ips, "transport": str(row.get("_pomp_protocol") or "unknown"),
                 "connected_at": None, "last_seen_at": connected_at,
                 "bytes": None, "bytes_fmt": "نامشخص",
                 "source": "core",
