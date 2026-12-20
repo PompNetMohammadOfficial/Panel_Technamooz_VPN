@@ -1975,22 +1975,8 @@ async def core_status(_=Depends(require_auth)):
 
 @app.get("/api/core/clients")
 async def core_clients(_=Depends(require_auth)):
-    inbound_id = _configured_xui_inbound_id()
-    if not adapter_configured():
-        raise HTTPException(status_code=503, detail="3x-ui integration is not configured")
-    client = XUIClient.from_env()
+    client, inbound_id, inbound, rows = await _core_snapshot()
     try:
-        inbounds = await client.list_inbounds()
-        inbound = next((item for item in inbounds if int(item.get("id", 0)) == inbound_id), None)
-        if inbound is None:
-            raise HTTPException(status_code=404, detail="Configured 3x-ui inbound was not found")
-        try:
-            settings = json.loads(inbound.get("settings") or "{}")
-        except (TypeError, ValueError) as exc:
-            raise HTTPException(status_code=502, detail="3x-ui inbound settings are invalid") from exc
-        clients = settings.get("clients", []) if isinstance(settings, dict) else []
-        if not isinstance(clients, list):
-            raise HTTPException(status_code=502, detail="3x-ui client list is invalid")
         return {
             "inbound_id": inbound_id,
             "clients": [
@@ -2002,9 +1988,11 @@ async def core_clients(_=Depends(require_auth)):
                     "totalGB": item.get("totalGB", 0),
                     "limitIp": item.get("limitIp", 0),
                     "subId": item.get("subId", ""),
+                    "inbound_ids": _core_target_inbound_ids(item, inbound_id),
+                    "protocol": item.get("_pomp_protocol", "unknown"),
                     "subscription_url": subscription_url(str(item.get("subId") or "")),
                 }
-                for item in clients if isinstance(item, dict)
+                for item in rows
             ],
         }
     except XUIError as exc:
