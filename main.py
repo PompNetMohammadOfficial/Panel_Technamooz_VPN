@@ -1751,7 +1751,10 @@ async def captcha_image(captcha_id: str):
             x1, y1 = secrets.randbelow(180), secrets.randbelow(62)
             x2, y2 = secrets.randbelow(180), secrets.randbelow(62)
             draw.line((x1, y1, x2, y2), fill=(65, 48, 88), width=1)
-        font = ImageFont.load_default()
+        try:
+            font = ImageFont.load_default(size=32)
+        except TypeError:
+            font = ImageFont.load_default()
         for index, char in enumerate(challenge[0]):
             draw.text((22 + index * 29, 19 + secrets.randbelow(7)), char,
                       font=font, fill=(245, 239, 255), stroke_width=1,
