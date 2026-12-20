@@ -60,10 +60,16 @@ def _load_or_create_secret() -> str:
         if SECRET_FILE.exists():
             existing = SECRET_FILE.read_text(encoding="utf-8").strip()
             if existing:
+                os.chmod(SECRET_FILE, 0o600)
                 return existing
         new_secret = secrets.token_urlsafe(32)
-        SECRET_FILE.write_text(new_secret, encoding="utf-8")
-        os.chmod(SECRET_FILE, 0o600)
+        tmp_secret = SECRET_FILE.with_suffix(".tmp")
+        with open(tmp_secret, "w", encoding="utf-8") as handle:
+            handle.write(new_secret)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.chmod(tmp_secret, 0o600)
+        os.replace(tmp_secret, SECRET_FILE)
         return new_secret
     except Exception as e:
         logger.exception("Persistent SECRET_KEY could not be loaded or created; refusing startup")
@@ -565,29 +571,10 @@ def client_ip(request: Request) -> str:
 
 
 async def ensure_default_link():
-    # Core-backed mode must never seed a pretend/local-only customer profile.
-    if adapter_configured():
-        return
-    if not LINKS:
-        uid = generate_uuid()
-        LINKS[uid] = {
-            "label": "POMP NET MOHAMMAD • VIP",
-            "active": True,
-            "created_at": datetime.now().isoformat(),
-            "used_bytes": 0,
-            "limit_bytes": 0,
-            "expires_at": None,
-            "note": "کانفیگ اولیه POMP NET MOHAMMAD",
-            "sub_id": None,
-            "protocol": "vless-ws",
-            "fingerprint": "chrome",
-            "alpn": "http/1.1",
-            "port": 443,
-            "ip_limit": 0,
-            "speed_limit_bytes": 0,
-            "clean_ip": "",
-        }
-        await save_state()
+    # Never create demo or phantom customer services at startup.
+    # An empty core is represented as empty; real users come only from the
+    # configured core API or an explicitly created local service.
+    return
 
 
 async def remove_link(uid: str) -> str | None:
@@ -1203,6 +1190,7 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
     if not label:
         await client.close()
         raise HTTPException(status_code=422, detail="نام سرویس الزامی است")
+    created_core_client = False
     try:
         requested_protocol = str(body.get("protocol") or os.environ.get("POMP_CORE_PROTOCOL", "vless-ws"))
         protocol_network = {
@@ -1248,6 +1236,7 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
             expiry_time_ms=expiry_ms, limit_ip=max(0, int(body.get("ip_limit", 0) or 0)),
             flow=str(body.get("flow") or ""), sub_id=sub_id,
         )
+        created_core_client = True
         metadata = {
             "label": label, "note": str(body.get("note") or "")[:500],
             "plan": str(body.get("plan") or "vip"), "created_at": datetime.now().isoformat(),
@@ -1267,8 +1256,30 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
              "_pomp_protocol": requested_protocol, "_public_port": target_public_port},
             metadata, request, traffic), "sub_url": sub_url, "subscription_url": sub_url}
     except HTTPException:
+        if created_core_client:
+            try:
+                await client.delete_client(inbound_id, uid)
+            except Exception:
+                logger.exception("Could not roll back core client after local create failure: %s", uid)
+            async with LINKS_LOCK:
+                LINKS.pop(uid, None)
+            if group_id:
+                async with SUBS_LOCK:
+                    if group_id in SUBS:
+                        SUBS[group_id]["link_ids"] = [x for x in SUBS[group_id].get("link_ids", []) if x != uid]
         raise
     except (XUIError, ValueError, RuntimeError) as exc:
+        if created_core_client:
+            try:
+                await client.delete_client(inbound_id, uid)
+            except Exception:
+                logger.exception("Could not roll back core client after create failure: %s", uid)
+            async with LINKS_LOCK:
+                LINKS.pop(uid, None)
+            if group_id:
+                async with SUBS_LOCK:
+                    if group_id in SUBS:
+                        SUBS[group_id]["link_ids"] = [x for x in SUBS[group_id].get("link_ids", []) if x != uid]
         logger.warning("Core-backed link create failed: %s", exc)
         raise HTTPException(status_code=502, detail="هسته ساخت سرویس را تأیید نکرد") from exc
     finally:
