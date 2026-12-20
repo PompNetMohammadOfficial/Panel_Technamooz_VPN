@@ -25,7 +25,7 @@ from zoneinfo import ZoneInfo
 
 import httpx
 import uvicorn
-from xui_adapter import XUIClient, XUIError, adapter_configured, subscription_url
+from xui_adapter import XUIClient, XUIError, adapter_configured, subscription_url, subscription_fetch_url
 from fastapi import Depends, FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, JSONResponse, RedirectResponse, Response
@@ -971,7 +971,28 @@ def _core_expiry_text(ms: int) -> str | None:
     return datetime.fromtimestamp(ms / 1000, IRAN_TZ).isoformat()
 
 
-def _core_link_view(client: dict, meta: dict | None, request: Request) -> dict:
+async def _core_traffic(client: XUIClient, row: dict) -> dict:
+    email = str(row.get("email") or "")
+    if not email:
+        return {"used_bytes": 0, "upload_bytes": 0, "download_bytes": 0, "traffic_known": False}
+    try:
+        record = await client.client_traffic(email)
+        up = max(0, int(record.get("up", 0) or 0))
+        down = max(0, int(record.get("down", 0) or 0))
+        return {"used_bytes": up + down, "upload_bytes": up, "download_bytes": down, "traffic_known": True}
+    except (XUIError, ValueError, TypeError):
+        return {"used_bytes": 0, "upload_bytes": 0, "download_bytes": 0, "traffic_known": False}
+
+
+async def _core_traffic_map(client: XUIClient, rows: list[dict]) -> dict[str, dict]:
+    result = {}
+    for row in rows:
+        uid = str(row.get("id") or "")
+        result[uid] = await _core_traffic(client, row)
+    return result
+
+
+def _core_link_view(client: dict, meta: dict | None, request: Request, traffic: dict | None = None) -> dict:
     uid = str(client.get("id") or "")
     meta = meta or {}
     total = int(client.get("totalGB", 0) or 0)
@@ -984,7 +1005,11 @@ def _core_link_view(client: dict, meta: dict | None, request: Request) -> dict:
         "active": bool(client.get("enable", False)),
         "expired": bool(expiry and expiry <= int(time.time() * 1000)),
         "expires_at": _core_expiry_text(expiry),
-        "limit_bytes": total, "used_bytes": 0,
+        "limit_bytes": total, "used_bytes": int((traffic or {}).get("used_bytes", 0) or 0),
+        "upload_bytes": int((traffic or {}).get("upload_bytes", 0) or 0),
+        "download_bytes": int((traffic or {}).get("download_bytes", 0) or 0),
+        "traffic_known": bool((traffic or {}).get("traffic_known", False)),
+        "used_fmt": fmt_bytes(int((traffic or {}).get("used_bytes", 0) or 0)) if (traffic or {}).get("traffic_known") else "نامشخص",
         "ip_limit": int(client.get("limitIp", 0) or 0),
         "email": client.get("email"), "sub_id": client.get("subId") or "",
         "subscription_url": sub, "sub_url": sub,
@@ -1002,7 +1027,10 @@ async def _core_fetch_subscription(sub_ids: list[str]) -> str:
     chunks = []
     try:
         async with httpx.AsyncClient(timeout=15.0, follow_redirects=False) as session:
-            for url in urls:
+            for sub_id in sub_ids:
+                url = subscription_fetch_url(sub_id)
+                if not url:
+                    continue
                 response = await session.get(url)
                 response.raise_for_status()
                 raw = response.text.strip()
@@ -1088,7 +1116,11 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
         await client.close()
         raise HTTPException(status_code=422, detail="نام سرویس الزامی است")
     try:
-        total_gb = max(0, int(body.get("limit_value", body.get("total_gb", 0)) or 0))
+        limit_value = max(0, float(body.get("limit_value", body.get("total_gb", 0)) or 0))
+        limit_unit = str(body.get("limit_unit", "GB") or "GB")
+        total_bytes = parse_size_to_bytes(limit_value, limit_unit)
+        if float(body.get("speed_limit_value", 0) or 0) > 0:
+            raise HTTPException(status_code=501, detail="محدودیت سرعت اختصاصی هنوز در API هستهٔ اصلی پشتیبانی نمی‌شود")
         expiry_days = max(0, int(float(body.get("expires_days", 0) or 0)))
         expiry_ms = int((time.time() + expiry_days * 86400) * 1000) if expiry_days else 0
         sub_id = secrets.token_urlsafe(12)
@@ -1096,7 +1128,7 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
         if not sub_url:
             raise HTTPException(status_code=503, detail="XUI_SUB_URL_TEMPLATE تنظیم نشده است")
         await client.add_client(
-            inbound_id, client_uuid=uid, email=email, total_gb=total_gb,
+            inbound_id, client_uuid=uid, email=email, total_bytes=total_bytes,
             expiry_time_ms=expiry_ms, limit_ip=max(0, int(body.get("ip_limit", 0) or 0)),
             flow=str(body.get("flow") or ""), sub_id=sub_id,
         )
@@ -1108,10 +1140,11 @@ async def core_create_link(request: Request, _=Depends(require_auth)):
             LINKS[uid] = metadata
         await save_state()
         log_activity("create", f"سرویس {label} در هسته اصلی ساخته شد", "ok")
+        traffic = await _core_traffic(client, {"id": uid, "email": email})
         return {"uuid": uid, "link": _core_link_view(
-            {"id": uid, "email": email, "enable": True, "totalGB": total_gb * 1024**3,
+            {"id": uid, "email": email, "enable": True, "totalGB": total_bytes,
              "expiryTime": expiry_ms, "limitIp": int(body.get("ip_limit", 0) or 0), "subId": sub_id},
-            metadata, request), "sub_url": sub_url, "subscription_url": sub_url}
+            metadata, request, traffic), "sub_url": sub_url, "subscription_url": sub_url}
     except HTTPException:
         raise
     except (XUIError, ValueError, RuntimeError) as exc:
@@ -1127,7 +1160,8 @@ async def core_list_links(request: Request, _=Depends(require_auth)):
     try:
         async with LINKS_LOCK:
             metadata = {k: dict(v) for k, v in LINKS.items()}
-        result = [_core_link_view(row, metadata.get(str(row.get("id"))), request) for row in clients]
+        traffic = await _core_traffic_map(client, clients)
+        result = [_core_link_view(row, metadata.get(str(row.get("id"))), request, traffic.get(str(row.get("id")))) for row in clients]
         return {"links": result, "source": "core"}
     finally:
         await client.close()
@@ -1154,12 +1188,15 @@ async def core_update_link(uid: str, request: Request, _=Depends(require_auth)):
         if core_fields:
             row.update(core_fields)
             await client.update_client(inbound_id, row)
+        if body.get("reset_usage"):
+            await client.reset_client_traffic(inbound_id, str(row.get("email") or ""))
         async with LINKS_LOCK:
             meta = LINKS.setdefault(uid, {})
             for key in ("label", "note", "plan"):
                 if key in body: meta[key] = str(body[key])[:500]
         await save_state()
-        return {"ok": True, "link": _core_link_view(row, LINKS.get(uid), request)}
+        traffic = await _core_traffic(client, row)
+        return {"ok": True, "link": _core_link_view(row, LINKS.get(uid), request, traffic)}
     except (XUIError, ValueError, RuntimeError) as exc:
         raise HTTPException(status_code=502, detail="هسته ویرایش سرویس را تأیید نکرد") from exc
     finally:
@@ -1246,16 +1283,21 @@ async def core_list_subs(request: Request, _=Depends(require_auth)):
     try:
         live = {str(x.get("id")): x for x in clients}
         async with SUBS_LOCK: groups = [(k, dict(v)) for k, v in SUBS.items()]
+        traffic = await _core_traffic_map(client, clients)
         host = get_host(request)
         output = []
         for sid, group in groups:
             ids = [x for x in group.get("link_ids", []) if x in live]
             safe = dict(group); safe.pop("password_hash", None)
+            known = [traffic.get(x, {}) for x in ids]
+            all_known = all(x.get("traffic_known") for x in known)
+            total_used = sum(int(x.get("used_bytes", 0) or 0) for x in known)
             safe.update({"sub_id": sid, "has_password": bool(group.get("password_hash")),
                 "public_url": f"https://{host}/p/{group.get('uuid_key')}",
                 "sub_url": f"https://{host}/sub-group/{group.get('uuid_key')}",
                 "links_count": len(ids),
-                "active_count": sum(1 for x in ids if live[x].get("enable", False))})
+                "active_count": sum(1 for x in ids if live[x].get("enable", False)),
+                "total_used_fmt": fmt_bytes(total_used) if all_known else "نامشخص"})
             output.append(safe)
         return {"subs": output, "source": "core"}
     finally:
@@ -1316,18 +1358,21 @@ async def core_public_sub_data(uuid_key: str, request: Request):
     try:
         wanted = set(str(x) for x in group.get("link_ids", []))
         rows = [x for x in clients if str(x.get("id")) in wanted]
+        traffic = await _core_traffic_map(client, rows)
         links = []
         for row in rows:
             meta = LINKS.get(str(row.get("id")), {})
             url = subscription_url(str(row.get("subId") or ""))
             links.append({"label": meta.get("label") or row.get("email"), "active": bool(row.get("enable", False)),
                 "sub_url": url, "vless_link": url, "subscription_url": url,
-                "protocol": row.get("flow") or "VLESS", "used_bytes": 0,
+                "protocol": row.get("flow") or "VLESS", "used_bytes": int(traffic.get(str(row.get("id")), {}).get("used_bytes", 0) or 0),
+                "traffic_known": bool(traffic.get(str(row.get("id")), {}).get("traffic_known")),
+                "used_fmt": fmt_bytes(int(traffic.get(str(row.get("id")), {}).get("used_bytes", 0) or 0)) if traffic.get(str(row.get("id")), {}).get("traffic_known") else "نامشخص",
                 "limit_bytes": int(row.get("totalGB", 0) or 0)})
         host = get_host(request)
         return {"locked": False, "name": group.get("name"), "desc": group.get("desc"), "links": links,
             "sub_url": f"https://{host}/sub-group/{uuid_key}",
-            "total_used": 0, "total_limit": sum(x["limit_bytes"] for x in links)}
+            "total_used": sum(x["used_bytes"] for x in links if x.get("traffic_known")), "total_used_fmt": fmt_bytes(sum(x["used_bytes"] for x in links if x.get("traffic_known"))) if all(x.get("traffic_known") for x in links) else "نامشخص", "total_limit": sum(x["limit_bytes"] for x in links)}
     finally:
         await client.close()
 
