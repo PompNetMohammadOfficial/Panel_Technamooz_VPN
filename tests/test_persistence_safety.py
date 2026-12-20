@@ -44,6 +44,8 @@ class ProductBrandPaletteTests(unittest.TestCase):
         self.assertIn("--accent: #37BBFE", pages)
         self.assertIn("--accent-hover: #6f2cff", pages)
         self.assertIn("POMP NET MOHAMMAD", pages)
+        self.assertNotIn("rgba(239, 35, 60", pages)
+        self.assertNotIn("rgba(114, 9, 183", pages)
 
 
 if __name__ == "__main__":
