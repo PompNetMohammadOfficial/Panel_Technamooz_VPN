@@ -10,6 +10,7 @@ import base64
 import hashlib
 import hmac
 import ipaddress
+import io
 import json
 import logging
 import os
@@ -1475,6 +1476,22 @@ async def core_system_info(_=Depends(require_auth)):
     finally:
         await client.close()
 
+
+
+@app.get("/api/qr")
+async def generate_local_qr(data: str, _=Depends(require_auth)):
+    value = str(data or "").strip()
+    if not value or len(value) > 4096:
+        raise HTTPException(status_code=400, detail="محتوای QR نامعتبر است")
+    try:
+        import qrcode
+        image = qrcode.make(value)
+        output = io.BytesIO()
+        image.save(output, format="PNG")
+        return Response(output.getvalue(), media_type="image/png", headers={"Cache-Control": "no-store, private"})
+    except Exception as exc:
+        logger.exception("Local QR generation failed")
+        raise HTTPException(status_code=500, detail="ساخت QR محلی ناموفق بود") from exc
 
 # ── Subscriptions ─────────────────────────────────────────────────────────────
 @app.get("/sub/{uuid}")
